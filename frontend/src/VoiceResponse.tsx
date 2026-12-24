@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Square, Volume2, VolumeX } from 'lucide-react';
-import type { Submission } from './api';
+import { api, type Submission } from './api';
 import responses from './responses.json';
 
 type Locale = 'en' | 'ur' | 'roman';
@@ -9,6 +9,8 @@ let context: AudioContext | undefined;
 
 // Resume on the user's submit gesture, before waiting for the report API.
 export function prepareVoice() {
+  // Let browsers populate installed voices while the report is being saved.
+  window.speechSynthesis?.getVoices();
   try {
     context ??= new AudioContext();
     if (context.state === 'suspended') void context.resume().catch(() => {});
@@ -54,6 +56,7 @@ export function VoiceResponse({ report, locale, description }: {
   const gain = useRef<GainNode>();
   const source = useRef<AudioBufferSourceNode>();
   const buffer = useRef<AudioBuffer>();
+  const speechTimer = useRef<number>();
   const utterance = useRef<SpeechSynthesisUtterance>();
   const request = useRef<AbortController>();
   const wave = useRef<HTMLDivElement>(null);
@@ -63,6 +66,7 @@ export function VoiceResponse({ report, locale, description }: {
   function release() {
     request.current?.abort();
     cancelAnimationFrame(frame.current);
+    clearTimeout(speechTimer.current);
     if (source.current) {
       source.current.onended = null;
       source.current.stop();
@@ -84,9 +88,10 @@ export function VoiceResponse({ report, locale, description }: {
   }
 
   function speakLocally() {
-    const voice = window.speechSynthesis?.getVoices().find(item =>
-      item.lang.toLowerCase().split(/[-_]/)[0] === spoken);
-    if (!voice) {
+    const engine = window.speechSynthesis;
+    const voice = engine?.getVoices().find(item =>
+      item.localService && item.lang.toLowerCase().split(/[-_]/)[0] === spoken);
+    if (!engine || !voice) {
       setState('unavailable');
       return;
     }
@@ -94,12 +99,22 @@ export function VoiceResponse({ report, locale, description }: {
     line.voice = voice;
     line.lang = voice.lang;
     line.volume = level.current;
-    line.onstart = () => setState('speaking');
-    line.onend = () => { utterance.current = undefined; setState('ready'); };
-    line.onerror = () => { utterance.current = undefined; setState('blocked'); };
+    line.onstart = () => {
+      clearTimeout(speechTimer.current);
+      setState('speaking');
+    };
+    line.onend = () => stop();
+    line.onerror = event => {
+      release();
+      setState(event.error === 'not-allowed' ? 'blocked' : 'unavailable');
+    };
     utterance.current = line;
     setBrowserVoice(true);
-    speechSynthesis.speak(line);
+    speechTimer.current = window.setTimeout(() => {
+      release();
+      setState('unavailable');
+    }, 3000);
+    engine.speak(line);
   }
 
   async function play() {
@@ -112,11 +127,31 @@ export function VoiceResponse({ report, locale, description }: {
     setState('loading');
     try {
       if (!buffer.current) {
-        const result = await fetch(`/voice/${spoken}-${category}.mp3`, { signal: controller.signal });
-        if (!result.ok) throw new Error('Recording unavailable');
-        buffer.current = await audio.decodeAudioData(await result.arrayBuffer());
+        const attempts = [
+          ...(report.analysis_source === 'gemini' ? [
+            (signal: AbortSignal) => api.confirmationVoice('flash', spoken, category, signal),
+            (signal: AbortSignal) => api.confirmationVoice('lite', spoken, category, signal),
+          ] : []),
+          (signal: AbortSignal) => fetch(`/voice/${spoken}-${category}.mp3`, { signal }),
+        ];
+        for (const fetchAudio of attempts) {
+          if (controller.signal.aborted) return;
+          try {
+            const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
+            const result = await fetchAudio(signal);
+            if (!result.ok || result.status === 204) continue;
+            const decoded = await audio.decodeAudioData(await result.arrayBuffer());
+            if (controller.signal.aborted) return;
+            if (!decoded.length || !decoded.getChannelData(0).some(sample => Math.abs(sample) > 0.0001)) continue;
+            buffer.current = decoded;
+            break;
+          } catch {
+            // The next source has its own deadline.
+          }
+        }
       }
       if (controller.signal.aborted) return;
+      if (!buffer.current) return speakLocally();
       if (audio.state !== 'running') {
         setState('blocked');
         return;
@@ -161,17 +196,14 @@ export function VoiceResponse({ report, locale, description }: {
     remember('mehfooz.volume', nextVolume);
     remember('mehfooz.muted', Number(silent));
     if (gain.current) gain.current.gain.value = level.current;
-    if (utterance.current) {
-      stop();
-      if (level.current > 0) speakLocally();
-    }
+    if (silent && utterance.current) stop();
   }
 
   const playing = state === 'speaking';
   const silent = muted || volume === 0;
   const status = {
     ready: 'Voice response', loading: 'Preparing audio…', speaking: 'Speaking',
-    blocked: 'Press replay to listen', unavailable: 'Audio unavailable',
+    blocked: 'Press replay to listen', unavailable: 'Written confirmation',
   }[state];
   return (
     <section className="voice" aria-label="Spoken confirmation">

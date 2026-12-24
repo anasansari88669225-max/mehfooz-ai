@@ -366,25 +366,33 @@ def test_invalid_gemini_output_is_neither_saved_nor_disguised(live_app):
         client.portal.call(mocked.aclose)
 
 
-@pytest.mark.parametrize("provider_status", [200, 429])
-def test_live_voice_negotiation_keeps_key_server_side(live_app, provider_status):
+@pytest.mark.parametrize(
+    ("duplex_status", "fallback_status", "expected"),
+    [(200, None, 200), (429, 200, 200), (503, 429, 429), (401, None, 503)],
+)
+def test_live_voice_negotiation_keeps_key_server_side(live_app, duplex_status, fallback_status, expected):
     app, settings = live_app
     offer = "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n"
-    requests = []
+    models = []
+    deleted = []
 
     def provider(request):
-        requests.append((request.method, request.url.path))
         assert request.headers["x-goog-api-key"] == settings.api_key
         if request.url.path == "/v1beta/interactions":
             body = json.loads(request.content)
-            assert body["model"] == "gemini-live-duplex-1"
+            models.append(body["model"])
             assert body["store"] is False
             assert "Never say a report was submitted" in body["system_instruction"]
-            return httpx.Response(200, json={"id": "test-interaction"})
+            if duplex_status == 401:
+                return httpx.Response(401)
+            return httpx.Response(200, json={"id": body["model"]})
         if request.url.path.endswith(":webrtc"):
             assert json.loads(request.content) == {"offer_sdp": offer}
-            return httpx.Response(provider_status, json={"answer_sdp": offer})
+            status = duplex_status if request.url.path.endswith("duplex-1:webrtc") else fallback_status
+            assert status is not None
+            return httpx.Response(status, json={"answer_sdp": offer})
         assert request.method == "DELETE"
+        deleted.append(request.url.path.rsplit("/", 1)[-1])
         return httpx.Response(200, json={})
 
     with TestClient(app) as client:
@@ -394,21 +402,123 @@ def test_live_voice_negotiation_keeps_key_server_side(live_app, provider_status)
             response = client.post("/api/live-voice", json={"offer_sdp": offer})
         finally:
             client.portal.call(mocked.aclose)
-        assert response.status_code == provider_status
-        assert settings.api_key not in response.text
-        assert response.headers["cache-control"] == "no-store"
-        assert requests[:2] == [
-            ("POST", "/v1beta/interactions"),
-            ("POST", "/v1beta/interactions/test-interaction:webrtc"),
-        ]
-        if provider_status == 200:
-            assert response.json() == {"answer_sdp": offer}
-            assert len(requests) == 2
-        else:
-            assert requests[2:] == [("DELETE", "/v1beta/interactions/test-interaction")]
+
+    assert response.status_code == expected
+    assert settings.api_key not in response.text
+    assert response.headers["cache-control"] == "no-store"
+    assert models == ["gemini-live-duplex-1"] + (["gemini-live-1"] if fallback_status is not None else [])
+    assert deleted == (
+        (["gemini-live-duplex-1"] if fallback_status is not None else [])
+        + (["gemini-live-1"] if fallback_status == 429 else [])
+    )
+    if expected == 200:
+        assert response.json() == {"answer_sdp": offer}
+    else:
+        assert "record a voice note" in response.json()["detail"]
 
 
 def test_live_voice_keeps_offline_reports_available(client):
     response = client.post("/api/live-voice", json={"offer_sdp": "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n"})
     assert response.status_code == 503
     assert client.post("/api/reports", data={"description": "A synthetic pothole."}).status_code == 201
+
+
+@pytest.mark.parametrize(
+    ("converted", "status"),
+    [("Liaquatabad mein bohat traffic hai.", 200), ("لیاقت آباد میں بہت ٹریفک ہے۔", 503)],
+)
+def test_live_voice_roman_urdu_requires_latin_output(live_app, converted, status):
+    app, settings = live_app
+    source = "لیاقت آباد میں بہت ٹریفک ہے۔"
+
+    def provider(request):
+        body = json.loads(request.content)
+        assert request.headers["x-goog-api-key"] == settings.api_key
+        assert json.loads(body["contents"][0]["parts"][0]["text"]) == {"transcript": source}
+        return fake_provider({"text": converted})
+
+    with TestClient(app) as client:
+        mocked = httpx.AsyncClient(transport=httpx.MockTransport(provider))
+        app.state.gemini.client = mocked
+        try:
+            response = client.post("/api/live-voice/roman-urdu", json={"text": source})
+        finally:
+            client.portal.call(mocked.aclose)
+    assert response.status_code == status
+    if status == 200:
+        assert response.json() == {"text": converted}
+
+
+@pytest.mark.parametrize("mime", ["audio/wav", "audio/l16; rate=24000; channels=1"])
+def test_confirmation_voice_only_sends_fixed_copy_and_reuses_audio(live_app, mime):
+    import io
+    import wave
+    from app.confirmation_voice import ConfirmationVoice
+
+    _, settings = live_app
+    app = create_app(replace(settings, free_tier_tts=True))
+    pcm = bytes([9, 10]) * 12
+    wav = io.BytesIO()
+    with wave.open(wav, "wb") as stream:
+        stream.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
+        stream.writeframes(pcm)
+    calls = []
+
+    def provider(request):
+        calls.append(request.url.path)
+        payload = json.loads(request.content)
+        assert "ہنگامی سروس" in payload["contents"][0]["parts"][0]["text"]
+        assert request.headers["x-goog-api-key"] == settings.api_key
+        data = wav.getvalue() if mime == "audio/wav" else pcm
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{
+            "inlineData": {"mimeType": mime, "data": base64.b64encode(data).decode()},
+        }]}}]})
+
+    with TestClient(app) as client:
+        transport = httpx.AsyncClient(transport=httpx.MockTransport(provider))
+        app.state.confirmation_voice = ConfirmationVoice(transport, settings.api_key)
+        try:
+            for _ in range(2):
+                result = client.get("/api/confirmation-voice/lite/ur/road")
+                assert result.status_code == 200
+                assert result.headers["content-type"] == "audio/wav"
+                assert result.content == wav.getvalue()
+            assert client.get("/api/confirmation-voice/lite/ur/private-data").status_code == 422
+        finally:
+            client.portal.call(transport.aclose)
+    assert calls == ["/v1beta/models/gemini-3.8-flash-lite-tts:generateContent"]
+
+
+@pytest.mark.parametrize("issue", ["quota", "empty audio", "timeout"])
+def test_confirmation_voice_provider_failure_returns_empty_response(live_app, issue):
+    from app.confirmation_voice import ConfirmationVoice
+
+    _, settings = live_app
+    app = create_app(replace(settings, free_tier_tts=True))
+    calls = []
+
+    def provider(request):
+        calls.append(request.url.path)
+        if issue == "quota":
+            return httpx.Response(429)
+        if issue == "timeout":
+            raise httpx.ReadTimeout("test timeout", request=request)
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{
+            "inlineData": {"mimeType": "audio/l16", "data": ""},
+        }]}}]})
+
+    with TestClient(app) as client:
+        transport = httpx.AsyncClient(transport=httpx.MockTransport(provider))
+        app.state.confirmation_voice = ConfirmationVoice(transport, settings.api_key)
+        try:
+            for _ in range(2):
+                assert client.get("/api/confirmation-voice/flash/en/road").status_code == 204
+        finally:
+            client.portal.call(transport.aclose)
+    assert calls == ["/v1beta/models/gemini-3.8-flash-tts:generateContent"]
+
+
+def test_cloud_confirmation_requires_free_tier_setting(live_app):
+    app, _ = live_app
+    with TestClient(app) as client:
+        assert client.get("/api/confirmation-voice/flash/en/road").status_code == 204

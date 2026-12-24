@@ -18,6 +18,7 @@ class Settings:
     admin_token: str = field(default=DEMO_TOKEN, repr=False)
     database: Path = BACKEND_DIR / "data" / "mehfooz.sqlite3"
     seed_demo: bool = True
+    free_tier_tts: bool = False
     report_limit: int = 12
     allowed_origins: tuple[str, ...] = (
         "http://localhost:5173",
@@ -62,6 +63,7 @@ class Settings:
             api_key=key,
             admin_token=token,
             database=database,
+            free_tier_tts=os.getenv("GEMINI_FREE_TIER_TTS", "").strip() == "1",
             seed_demo=seed_setting in ("1", "true", "yes"),
             report_limit=report_limit,
             allowed_origins=(

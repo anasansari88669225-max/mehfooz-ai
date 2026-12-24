@@ -435,8 +435,7 @@ input::placeholder, textarea::placeholder { color: #151515; }
 .incident-pin::after { content:""; position: absolute; left: 15px; bottom: -5px; width: 10px; height: 10px; background: black; border-radius: 50%; box-shadow: 0 0 0 6px #0002,0 0 0 19px #0001; }
 .sheet, .citizen-result { position: absolute; top: 30px; left: var(--offset); width: var(--card); max-height: calc(100% - 60px); overflow-y: auto; scrollbar-width: thin; margin: 0; padding: 28px; background: white; box-shadow: 0 6px 36px #0002,0 1px 4px #0001; border-radius: 22px; }
 .sheet .panel, .report-result { border: 0; padding: 0; }
-.sheet-meta { justify-content: space-between; color: var(--muted); font-size: 12px; margin-bottom: 16px; }
-.sheet-meta .badge { font-size: 12px; font-weight: 550; padding: 0; border: 0; background: white; color: #454545; }
+.sheet-meta { justify-content: flex-end; color: var(--muted); font-size: 12px; margin-bottom: 16px; }
 .citizen-heading { display: grid; gap: 19px; margin-bottom: 21px; }
 .page-heading h1, .report-result h1 { font-family: inherit; font-size: clamp(30px,3vw,42px); letter-spacing: -.055em; font-weight: 720; line-height: 1.13; }
 .sheet h1, .report-result h1 { font-size: 32px; margin: 0; }
@@ -499,7 +498,6 @@ input::placeholder, textarea::placeholder { color: #676767; }
   .street { bottom: 63%; }
   .sheet:not(.compact) { height: 67%; }
   .sheet .sheet-meta { display: flex; margin: 0 0 7px; font-size: 11px; }
-  .sheet-meta .badge { font-size: 11px; }
   .main-citizen:has(.compact) .street { bottom: 68px; }
   .sheet, .citizen-result { width: 100%; left: 0; top: auto; bottom: 0; max-height: 67%; border-radius: 22px 22px 0 0; padding: 0 21px 22px; }
   .main-citizen:has(.citizen-result) .street { bottom: 37%; }
@@ -669,3 +667,6 @@ input::placeholder, textarea::placeholder { color: #676767; }
   .live-wave[data-phase] { animation: none; }
   .live-wave i { height: 4px !important; transition: none; }
 }
+
+.live-record-link { justify-self: start; font-size: 12px; text-decoration: underline; }
+.live-record-link:focus-visible { outline-color: white; }

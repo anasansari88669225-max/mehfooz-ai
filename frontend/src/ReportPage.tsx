@@ -6,7 +6,7 @@ import { VoiceResponse, prepareVoice } from './VoiceResponse';
 import { LiveVoice } from './LiveVoice';
 import { CitizenMap } from './CitizenMap';
 import { MediaPicker, VoiceRecorder } from './MediaInput';
-import { Loading, ModeBadge, Notice, StatusBadge, SyntheticBadge } from './ui';
+import { Loading, Notice, StatusBadge, SyntheticBadge } from './ui';
 
 type Locale = 'en' | 'ur' | 'roman';
 const copy = {
@@ -123,7 +123,7 @@ export function ReportPage({ health, onTrack, onReported }: {
     if (audio) body.set('audio', audio, audio.name);
     if (consent) body.set('consent', 'true');
     if (synthetic) body.set('synthetic', 'true');
-    if (!live) prepareVoice();
+    prepareVoice();
     setBusy(true);
     try {
       setReport(await api.report(body));
@@ -166,9 +166,7 @@ export function ReportPage({ health, onTrack, onReported }: {
         <motion.div className="panel report-result" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <span className="confirmation-icon"><ClipboardCheck size={30} /></span>
           <h1 id="result-title" tabIndex={-1} ref={resultHeading}>Report submitted</h1>
-          {report.analysis_source === 'offline'
-            ? <VoiceResponse report={report} locale={locale} description={description} />
-            : <p role="status">Your report was saved. Emergency services were not contacted or dispatched.</p>}
+          <VoiceResponse report={report} locale={locale} description={description} />
           <p>Keep your tracking ID to check for updates.</p>
           <div className="tracking-id">
             <span>{report.tracking_id}</span>
@@ -213,7 +211,7 @@ export function ReportPage({ health, onTrack, onReported }: {
           if (event.detail && Math.abs(event.clientY - dragStart.current) > 24) return;
           sheet.current?.scrollTo(0, 0); setCollapsed(!collapsed); }}><span/></button>
       <div hidden={collapsed}>
-      <div className="sheet-meta"><ModeBadge health={health}/><span>Simulation</span></div>
+      <div className="sheet-meta"><span>Simulation</span></div>
       <div className="page-heading citizen-heading">
         <div lang={locale === 'ur' ? 'ur' : 'en'} dir={locale === 'ur' ? 'rtl' : 'ltr'}>
           <h1 id="report-title" tabIndex={-1}>{review ? (locale === 'ur' ? 'رپورٹ کا جائزہ' : 'Review report') : labels.title}</h1>
@@ -262,7 +260,7 @@ export function ReportPage({ health, onTrack, onReported }: {
               onChange={(event) => setDescription(event.target.value)} placeholder={labels.placeholder} />
             <small className="field-count">{description.length} / 2000</small>
           </div>
-          {live && !review && !recording && <LiveVoice onDraft={text => setDescription(current =>
+          {live && !review && !recording && <LiveVoice romanUrdu={locale === 'roman'} onDraft={text => setDescription(current =>
             [current.trim(), text].filter(Boolean).join(' ').slice(0, 2000))} />}
           <div className="field">
             <div className="field-label">{labels.media}</div>

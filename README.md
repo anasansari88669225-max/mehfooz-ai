@@ -6,6 +6,15 @@ Mehfooz AI turns citizen reports into cases a simulated city operator can review
 
 ![Mehfooz AI reporting panel over a map of Karachi](docs/screenshots/citizen-report.png)
 
+## Features
+
+- **Citizen reporting** with English, Urdu, and Roman Urdu text, a Karachi map pin or GPS, photo attachments, and voice notes.
+- **Live voice drafting** with an editable transcript and Roman Urdu transliteration.
+- **Incident review** with evidence summaries, priority, suggested departments, and potential duplicate reports.
+- **Operator command center** with token-protected review, status updates, risk visualization, and daily intelligence.
+- **Citizen tracking** with a private tracking ID and a public-facing status timeline.
+- **Offline demo** with synthetic reports, local analysis, and bundled English and Urdu confirmation audio.
+
 ## Quick start
 
 Install Python 3.10+ and Node.js 22.12+ or 24+. From the repository root:
@@ -44,13 +53,39 @@ The model and free tier are documented by Google. Actual availability depends on
 
 In Gemini mode, select **Start live voice** and allow microphone access to talk with Gemini Live Duplex 1. Describe a synthetic incident in English or Urdu. You can speak while the assistant replies, pause the microphone, mute the speakers, or end the session. Select **Use transcript in report** to copy your words into the editable description, then review and submit through the existing report form.
 
-The app confirms the save after the submission succeeds. The conversation helps draft the report and does not contact emergency services. The server uses the existing Gemini project to negotiate WebRTC and keeps its API key on the server. Google applies a separate [Live Duplex quota](https://aistudio.google.com/docs/rate-limits#gemini-live-duplex-1). The report form also supports typed descriptions and recorded attachments. Offline mode still plays its bundled confirmation clips.
+The app confirms the save after the submission succeeds. The conversation helps draft the report and does not contact emergency services. The server uses the existing Gemini project to negotiate WebRTC and keeps its API key on the server. If Duplex is unavailable, the same connection tries Gemini Live 1. When both are unavailable, use the voice note recorder or type the report. Google applies a separate [Live Duplex quota](https://aistudio.google.com/docs/rate-limits#gemini-live-duplex-1). The report form also supports typed descriptions and recorded attachments. Offline mode still plays its bundled confirmation clips.
+
+## Saved-report voice confirmation
+
+After the report is saved, the app tries Gemini 3.8 Flash TTS, Gemini 3.8 Flash-Lite TTS, the matching bundled clip, and an installed browser voice in that order. The written confirmation is visible throughout. Roman Urdu uses Latin-script text and spoken Urdu.
+
+To enable cloud confirmation audio, set `GEMINI_FREE_TIER_TTS=1` on the server only after confirming that billing is disabled on the project attached to its key. Gemini model lookup confirms access and generation methods but does not identify the project's billing tier. Without this setting, playback starts with the bundled clips. The server sends fixed confirmation messages and caches audio by model, language and category in memory. Report content and tracking IDs never enter the speech request.
 
 ## Architecture and data handling
 
 React, TypeScript, and Vite power the citizen portal and command center. Tailwind CSS and Framer Motion style and animate the interface. Leaflet and OpenStreetMap power the map, and Recharts renders incident breakdowns. FastAPI validates the API contract with Pydantic, calls Gemini from the backend, and persists cases and timelines in SQLite. Duplicate suggestions combine nearby location and time with overlap in normalized incident evidence. Operator decisions stay in the simulation.
 
 Citizen tracking exposes a restricted status view. The command center requires operator authentication. The Gemini request excludes GPS coordinates and the location label. The app discards raw media after processing, and SQLite stores the incident analysis and workflow. Treat SQLite as private incident data, and keep the local demo bound to loopback. OpenStreetMap basemap tiles require internet access. See the [architecture diagram](docs/ARCHITECTURE.md) and [AI and asset disclosure](docs/AI-DISCLOSURE.md).
+
+## Verification
+
+From the repository root, install the backend test dependencies into the same virtual environment and run the release checks.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements-dev.txt
+Push-Location backend
+..\.venv\Scripts\python.exe -m pytest -q
+Pop-Location
+npm.cmd --prefix frontend run typecheck
+npm.cmd --prefix frontend run build
+```
+
+## Known limitations
+
+- This is a public-safety simulation. It cannot dispatch responders, contact emergency services, or verify that a reported incident occurred.
+- Offline category and duplicate matching use rules and may miss unfamiliar wording or related reports. Operators review suggested matches.
+- Live conversations and cloud audio depend on Google model availability, project quota, and browser microphone permissions. Roman Urdu transliteration may need editing, and browser speech depends on installed voices.
+- Offline reports and bundled confirmations work locally. OpenStreetMap tiles still require internet access. SQLite files contain private incident records and belong on the local machine.
 
 ## Submission materials
 

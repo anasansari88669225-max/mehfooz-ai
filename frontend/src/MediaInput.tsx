@@ -123,7 +123,7 @@ export function VoiceRecorder({ onFile, onError, onActive }: {
 
   if (!supported) return null;
   return (
-    <button type="button" className={`button button-quiet record-button${recording ? ' recording' : ''}`}
+    <button id="record-voice" type="button" className={`button button-quiet record-button${recording ? ' recording' : ''}`}
       onClick={() => recording ? recorder.current?.stop() : void start()} disabled={starting}>
       {recording ? <Square size={14} fill="currentColor" /> : <Mic size={16} />}
       {starting ? 'Requesting microphone…' : recording ? 'Stop recording' : 'Record voice · 45s max'}

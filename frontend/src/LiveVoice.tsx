@@ -38,13 +38,44 @@ function measure(analyser: AnalyserNode, samples: Float32Array<ArrayBuffer>) {
   return Math.sqrt(samples.reduce((total, value) => total + value * value, 0) / samples.length);
 }
 
-export function LiveVoice({ onDraft }: { onDraft: (text: string) => void }) {
+const needsLatinScript = /[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\u0900-\u097f]/;
+
+function useRomanUrduTranscript(raw: string, enabled: boolean) {
+  const [converted, setConverted] = useState({ raw: '', text: '' });
+  const [failed, setFailed] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
+  const needsConversion = enabled && needsLatinScript.test(raw);
+  const ready = !needsConversion || converted.raw === raw;
+  useEffect(() => {
+    if (ready) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const { text } = await api.romanUrduTranscript(raw, controller.signal);
+        if (!controller.signal.aborted) setConverted({ raw, text });
+      } catch {
+        if (!controller.signal.aborted) setFailed(raw);
+      }
+    }, 1000);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [raw, ready, attempt]);
+  return {
+    text: ready && needsConversion ? converted.text : raw,
+    pending: !ready && failed !== raw,
+    failed: !ready && failed === raw,
+    retry: () => { setFailed(undefined); setAttempt(value => value + 1); },
+  };
+}
+
+export function LiveVoice({ onDraft, romanUrdu }: { onDraft: (text: string) => void; romanUrdu: boolean }) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [micMuted, setMicMuted] = useState(false);
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState('');
   const [draft, setDraft] = useState('');
   const [reply, setReply] = useState('');
+  const draftView = useRomanUrduTranscript(draft.trim(), romanUrdu);
+  const replyView = useRomanUrduTranscript(reply.trim(), romanUrdu);
   const session = useRef<Session>();
   const speaker = useRef<HTMLAudioElement>(null);
   const wave = useRef<HTMLDivElement>(null);
@@ -202,7 +233,7 @@ export function LiveVoice({ onDraft }: { onDraft: (text: string) => void }) {
 
   return <section className="voice-panel live-voice" aria-label="Live voice assistant">
     <audio ref={speaker} autoPlay muted={muted} />
-    <div className="voice-state"><span role="status">{labels[phase]}</span><span>Gemini Live Duplex 1</span></div>
+    <div className="voice-state" role="status">{labels[phase]}</div>
     {phase === 'idle' ? <>
       <p>Start to share your microphone with Gemini and draft a report in English or Urdu.</p>
       <button type="button" onClick={() => void start()}><Mic size={16}/> Start live voice</button>
@@ -223,13 +254,21 @@ export function LiveVoice({ onDraft }: { onDraft: (text: string) => void }) {
       </div>
     </>}
     {error && <p role="alert">{error}</p>}
+    {error && phase === 'idle' && <a className="live-record-link" href="#record-voice" onClick={event => {
+      event.preventDefault();
+      const record = document.getElementById('record-voice');
+      if (record) record.focus();
+      else document.querySelector<HTMLButtonElement>('.media-picker:has(input[aria-label="Choose audio recording"]) button')?.focus();
+    }}>Go to voice recording</a>}
     {phase !== 'idle' && error.startsWith('Select Enable') && <button type="button"
       onClick={() => void speaker.current?.play().then(() => setError('')).catch(() => {})}>Enable speakers</button>}
-    {reply && <p dir="auto">{reply}</p>}
+    {reply && <p dir="auto">{replyView.pending ? 'Converting reply to Roman Urdu…' : replyView.text}</p>}
+    {replyView.failed && <button type="button" onClick={replyView.retry}>Retry Roman Urdu reply</button>}
     {draft.trim() && <div className="live-draft">
-      <p dir="auto">{draft}</p>
-      <button type="button" onClick={() => {
-        onDraft(draft.trim()); release(); setPhase('idle'); setDraft('');
+      <p dir="auto">{draftView.pending ? 'Converting transcript to Roman Urdu…' : draftView.text}</p>
+      {draftView.failed && <button type="button" onClick={draftView.retry}>Retry Roman Urdu transcript</button>}
+      <button type="button" disabled={draftView.pending || draftView.failed} onClick={() => {
+        onDraft(draftView.text); release(); setPhase('idle'); setDraft('');
       }}>Use transcript in report</button>
     </div>}
   </section>;

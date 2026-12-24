@@ -117,8 +117,12 @@ function json(method: string, body: unknown): RequestInit {
 }
 
 export const api = {
+  confirmationVoice: (tier: 'flash' | 'lite', language: 'en' | 'ur', category: Analysis['category'],
+    signal: AbortSignal) => fetch(`${apiBase}/confirmation-voice/${tier}/${language}/${category}`, { signal }),
   liveVoice: (offer_sdp: string, signal: AbortSignal) =>
     request<{ answer_sdp: string }>('/live-voice', { ...json('POST', { offer_sdp }), signal }),
+  romanUrduTranscript: (text: string, signal: AbortSignal) =>
+    request<{ text: string }>('/live-voice/roman-urdu', { ...json('POST', { text }), signal }),
   health: () => request<Health>('/health'),
   report: (body: FormData) => request<Submission>('/reports', { method: 'POST', body }),
   track: (trackingId: string) => request<TrackReport>(`/track/${encodeURIComponent(trackingId)}`),
