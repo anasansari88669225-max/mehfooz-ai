@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AlertCircle, CircleDot, FlaskConical, LoaderCircle, Sparkles } from 'lucide-react';
+import { Check, ClipboardList, Search, Wrench, AlertCircle, CircleDot, FlaskConical, LoaderCircle, Sparkles } from 'lucide-react';
 import type { Health, Severity, Status, TrackReport } from './api';
 import { formatStamp, severities, statuses } from './presentation';
 
@@ -37,18 +37,22 @@ export function Loading({ label }: { label: string }) {
 }
 
 export function Timeline({ report }: { report: Pick<TrackReport, 'timeline'> }) {
+  const icons = { reported: ClipboardList, under_review: Search, in_progress: Wrench, resolved: Check };
   const events = [...report.timeline].sort((a, b) => b.created_at.localeCompare(a.created_at));
   return (
     <ol className="timeline">
-      {events.map((entry, index) => (
-        <li key={`${entry.created_at}-${index}`}>
-          <div className={`timeline-dot timeline-${entry.status}`} />
-          <div className="timeline-item">
-            <div className="timeline-header"><strong>{statuses[entry.status]}</strong><time dateTime={entry.created_at}>{formatStamp(entry.created_at)} PKT</time></div>
-            {entry.note && <p dir="auto">{entry.note}</p>}
-          </div>
-        </li>
-      ))}
+      {events.map((entry, index) => {
+        const EventIcon = icons[entry.status];
+        return (
+          <li key={`${entry.created_at}-${index}`}>
+            <div className={`timeline-dot timeline-${entry.status}`}><EventIcon size={16}/></div>
+            <div className="timeline-item">
+              <div className="timeline-header"><strong>{statuses[entry.status]}</strong><time dateTime={entry.created_at}>{formatStamp(entry.created_at)} PKT</time></div>
+              {entry.note && <p dir="auto">{entry.note}</p>}
+            </div>
+          </li>
+        );
+      })}
     </ol>
   );
 }

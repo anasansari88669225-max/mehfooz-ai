@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileAudio, FileImage, Mic, Square, Upload, X } from 'lucide-react';
+import { AudioLines, Camera, Mic, Square, Upload, X } from 'lucide-react';
 
 const imageFormats = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
 const audioFormats = '.wav,.mp3,.webm,.ogg,.m4a,.mp4,.flac,audio/wav,audio/mpeg,audio/webm,audio/ogg,audio/mp4,audio/flac';
@@ -15,7 +15,7 @@ export function MediaPicker({ type, file, onChange, onError }: {
   onError: (message: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const Icon = type === 'image' ? FileImage : FileAudio;
+  const Icon = type === 'image' ? Camera : AudioLines;
   const limits = type === 'image' ? 'JPG, PNG, WebP · 5 MB' : 'WAV, MP3, WebM, Ogg, M4A, FLAC · 8 MB';
   return (
     <div className={`media-picker${file ? ' media-picked' : ''}`}>
@@ -42,9 +42,9 @@ export function MediaPicker({ type, file, onChange, onError }: {
           <button className="icon-button small" type="button" aria-label={`Remove ${type}`} onClick={() => onChange(null)}><X size={16} /></button>
         </>
       ) : (
-        <button className="media-action" type="button" onClick={() => input.current?.click()}>
+        <button className="media-action" title={limits} type="button" onClick={() => input.current?.click()}>
           <span className="media-icon"><Icon size={19} /></span>
-          <span className="media-copy"><strong>{type === 'image' ? 'Upload image' : 'Upload audio'}</strong><small>{limits}</small></span>
+          <span className="media-copy"><strong>{type === 'image' ? 'Add photo' : 'Add audio'}</strong><small>{limits}</small></span>
           <Upload size={17} className="media-end" aria-hidden="true" />
         </button>
       )}
@@ -126,7 +126,7 @@ export function VoiceRecorder({ onFile, onError, onActive }: {
     <button type="button" className={`button button-quiet record-button${recording ? ' recording' : ''}`}
       onClick={() => recording ? recorder.current?.stop() : void start()} disabled={starting}>
       {recording ? <Square size={14} fill="currentColor" /> : <Mic size={16} />}
-      {starting ? 'Requesting microphone…' : recording ? 'Stop recording' : 'Record voice · 45 sec max'}
+      {starting ? 'Requesting microphone…' : recording ? 'Stop recording' : 'Record voice · 45s max'}
     </button>
   );
 }

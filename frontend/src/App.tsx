@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  Activity, ClipboardList, Clock3, Crosshair, FilePlus2, FileText, KeyRound, LogOut, MapPin, Plus, RefreshCw, Search,
+  Activity, ArrowUpRight, ClipboardList, Clock3, Crosshair, FilePlus2, FileText, KeyRound, LogOut, MapPin, Plus, RefreshCw, Search,
 } from 'lucide-react';
 import { api, ApiError, errorMessage, getOperatorToken, setOperatorToken, type Health, type Incident } from './api';
 import { Dashboard, IncidentList } from './Dashboard';
@@ -23,7 +23,7 @@ const links = [
 
 function route() {
   const [path, query] = window.location.hash.slice(1).split('?');
-  const page: Page = links.find((link) => link.page === path)?.page || 'command';
+  const page: Page = links.find((link) => link.page === path)?.page || 'report';
   return { page, trackingId: new URLSearchParams(query).get('report') ?? '' };
 }
 
@@ -222,15 +222,23 @@ function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={operatorPage ? 'app-shell' : 'portal'}>
+      {!operatorPage && <header className="mast">
+        <a href="#report" className="identity"><img src="/mehfooz.svg" alt="" />Mehfooz AI</a>
+        <nav aria-label="Citizen portal">
+          <a href="#report" aria-current={location.page === 'report' ? 'page' : undefined}>Report</a>
+          <a href="#track" aria-current={location.page === 'track' ? 'page' : undefined}>Track</a>
+        </nav>
+        <a aria-label="Command center" className="operator-link" href="#command"><span>Command center</span><ArrowUpRight size={18}/></a>
+      </header>}
       <a href="#main" className="skip-link" onClick={(event) => {
         event.preventDefault();
         document.getElementById('main')?.focus();
       }}>Skip to content</a>
-      <aside className="sidebar">
+      {operatorPage && <aside className="sidebar">
         <a href="#command" className="brand">
           <img src="/mehfooz.svg" width={42} height={42} alt="" />
-          <div><strong>MEHFOOZ <span>AI</span></strong><small>Karachi Safety Network</small></div>
+          <div><strong>Mehfooz AI</strong><small>Karachi Safety Network</small></div>
         </a>
         <nav className="sidebar-nav" aria-label="Main navigation">
           <div className="nav-section">
@@ -251,7 +259,7 @@ function App() {
           <p>Department routing and incident updates stay inside this exercise.</p>
           {storedToken && <button type="button" className="button button-quiet" onClick={logout}><LogOut size={15} /> Lock command center</button>}
         </div>
-      </aside>
+      </aside>}
       <div className="workspace">
         <header className="topbar">
           <div className="topbar-place"><MapPin size={16} aria-hidden="true" /><span>Karachi, Pakistan</span></div>

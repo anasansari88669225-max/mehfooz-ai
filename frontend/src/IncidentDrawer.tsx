@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Building2, Check, GitCompareArrows, MapPin, Sparkles, X } from 'lucide-react';
+import { AudioLines, Camera, Building2, Check, GitCompareArrows, MapPin, Sparkles, X } from 'lucide-react';
 import { api, errorMessage, type DuplicateDecision, type Incident, type Status } from './api';
 import { categories, formatStamp, languages, statuses } from './presentation';
 import { Loading, Notice, SeverityBadge, StatusBadge, SyntheticBadge, Timeline } from './ui';
@@ -92,9 +92,9 @@ export function IncidentDrawer({ incident, error, token, onClose, onUpdated, onR
             <p dir="auto">{incident.analysis.summary}</p>
             <div className="risk-rationale"><strong>Why this risk level?</strong><p dir="auto">{incident.analysis.risk_reason}</p></div>
             {incident.analysis.visual_findings.length > 0 && <div className="media-findings">
-              <h4>Image observations</h4><ul>{incident.analysis.visual_findings.map((finding, index) => <li dir="auto" key={index}>{finding}</li>)}</ul>
+              <h4><Camera size={16}/>Image observations</h4><ul>{incident.analysis.visual_findings.map((finding, index) => <li dir="auto" key={index}>{finding}</li>)}</ul>
             </div>}
-            {incident.analysis.audio_summary && <div className="media-findings"><h4>Audio observations</h4><p dir="auto">{incident.analysis.audio_summary}</p></div>}
+            {incident.analysis.audio_summary && <div className="media-findings"><h4><AudioLines size={16}/>Audio observations</h4><p dir="auto">{incident.analysis.audio_summary}</p></div>}
             <div className="routing-box"><Building2 size={18} /><div><small>Suggested department · simulation</small><strong>{incident.analysis.department}</strong></div></div>
             {incident.description && <details className="original-report"><summary>Submitted description</summary><p dir="auto">{incident.description}</p></details>}
           </section>
@@ -114,7 +114,7 @@ export function IncidentDrawer({ incident, error, token, onClose, onUpdated, onR
                 <p dir="auto">{match.rationale}</p>
                 {match.shared_tags.length > 0 && <div className="metadata-tags">{match.shared_tags.map((tag) => <span key={tag}>{tag}</span>)}</div>}
                 {match.decision === 'pending' && <div className="duplicate-actions">
-                  <button className="button button-secondary button-small" type="button" disabled={Boolean(pending)}
+                  <button className="button button-primary button-small" type="button" disabled={Boolean(pending)}
                     onClick={() => void saveMatch(match.tracking_id, 'confirmed')}><Check size={15} /> Confirm match</button>
                   <button className="button button-quiet button-small" type="button" disabled={Boolean(pending)}
                     onClick={() => void saveMatch(match.tracking_id, 'dismissed')}>Dismiss</button>

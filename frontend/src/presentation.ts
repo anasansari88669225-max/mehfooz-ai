@@ -3,10 +3,10 @@ import type { Analysis, Severity, Status } from './api';
 export const severityOrder: Severity[] = ['critical', 'high', 'medium', 'low'];
 
 export const severities: Record<Severity, { label: string; color: string }> = {
-  critical: { label: 'Critical', color: '#ff657a' },
-  high: { label: 'High', color: '#ffa96a' },
-  medium: { label: 'Medium', color: '#f4d16d' },
-  low: { label: 'Low', color: '#46dbb0' },
+  critical: { label: 'Critical', color: '#d31623' },
+  high: { label: 'High', color: '#171717' },
+  medium: { label: 'Medium', color: '#656565' },
+  low: { label: 'Low', color: '#a2a2a2' },
 };
 
 export const statuses: Record<Status, string> = {

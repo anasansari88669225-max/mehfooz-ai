@@ -50,7 +50,7 @@ function HeatLayer({ pins }: { pins: MappedIncident[] }) {
       .map((incident) => [incident.latitude, incident.longitude, weights[incident.analysis.severity]]);
     const layer = L.heatLayer(values, {
       radius: 29, blur: 23, minOpacity: 0.5, maxZoom: 13,
-      gradient: { 0.15: '#1ee5b8', 0.45: '#f4d16d', 0.7: '#fd9758', 1: '#ff5c76' },
+      gradient: { 0.15: '#ccc', 0.45: '#888', 0.7: '#444', 1: '#111' },
     }).addTo(map);
     return () => { map.removeLayer(layer); };
   }, [map, pins]);

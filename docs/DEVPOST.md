@@ -10,7 +10,7 @@ One pothole can appear across several reports. A resident might describe it in R
 
 ## What it does
 
-Residents can submit a description in English, Urdu, or Roman Urdu, attach a photo or audio recording, and share a location. In Gemini mode, the server sends the selected evidence to Gemini and validates the structured response. The resulting incident has a summary, a suggested severity with a reason, and a suggested department.
+The reporting screen opens on a Karachi map. Residents can move a pin, use GPS, or enter a landmark. On phones, the report sheet slides down so people can inspect the map. Residents can submit a description in English, Urdu, or Roman Urdu, attach a photo or audio recording, and share a location. In Gemini mode, the server sends the selected evidence to Gemini and validates the structured response. The resulting incident has a summary, a suggested severity with a reason, and a suggested department.
 
 Mehfooz AI compares recent reports using proximity, timing, and hazard evidence. Potential matches appear with reasons for the operator to review. Each reporter keeps their tracking ID. Operators can investigate incidents on a Karachi map, review severity and department breakdowns, and update status. Citizens can check the resulting timeline using their tracking IDs.
 
@@ -46,7 +46,7 @@ React, TypeScript, Vite, Tailwind CSS, Framer Motion, Leaflet, OpenStreetMap, Re
 
 ## AI tools and data
 
-Gemini is the application’s live multimodal analysis provider. We used OpenAI Codex for development assistance and OpenAI ImageGen for the labeled synthetic road-hazard photo. The repository includes the full disclosure in `docs/AI-DISCLOSURE.md`.
+Gemini is the application’s live multimodal analysis provider. We used OpenAI Codex for development assistance and OpenAI ImageGen for the labeled synthetic road-hazard photo. OpenAI Sound generated the synthetic voice note. The repository includes the full disclosure in `docs/AI-DISCLOSURE.md`.
 
 ## Submission fields
 

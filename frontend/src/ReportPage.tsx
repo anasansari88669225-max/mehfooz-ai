@@ -2,14 +2,15 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, ChevronDown, ClipboardCheck, LocateFixed, MapPin, ShieldCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { api, errorMessage, type Health, type TrackReport } from './api';
+import { CitizenMap } from './CitizenMap';
 import { MediaPicker, VoiceRecorder } from './MediaInput';
-import { Loading, Notice, StatusBadge, SyntheticBadge } from './ui';
+import { Loading, ModeBadge, Notice, StatusBadge, SyntheticBadge } from './ui';
 
 type Locale = 'en' | 'ur' | 'roman';
 const copy = {
   en: {
-    title: 'Report a safety hazard', intro: 'Share what happened and where. An operator can review the report and update its status.',
-    incident: 'Incident details', description: 'Describe the hazard', placeholder: 'For example, a deep pothole has opened in the left lane near the bus stop.',
+    title: 'Report an incident', intro: 'Share what happened and where. An operator can review the report and update its status.',
+    incident: 'Incident details', description: 'Describe the hazard', placeholder: 'What happened? Describe the hazard.',
     media: 'Supporting media', location: 'Incident location', locationLabel: 'Area or nearby landmark', submit: 'Submit report',
   },
   ur: {
@@ -48,10 +49,17 @@ export function ReportPage({ health, onTrack, onReported }: {
   const [locationError, setLocationError] = useState('');
   const [report, setReport] = useState<TrackReport | null>(null);
   const [copied, setCopied] = useState(false);
+  const [review, setReview] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const dragStart = useRef(0);
+  const sheet = useRef<HTMLElement>(null);
   const labels = copy[locale];
   const live = health?.mode === 'gemini';
   const resultHeading = useRef<HTMLHeadingElement>(null);
 
+  useEffect(() => {
+    if (review) sheet.current?.querySelector('h1')?.focus();
+  }, [review]);
   useEffect(() => { if (report) resultHeading.current?.focus(); }, [report]);
   useEffect(() => {
     if (!image) {
@@ -89,11 +97,17 @@ export function ReportPage({ health, onTrack, onReported }: {
     event.preventDefault();
     setError('');
     if (!description.trim() && !image && !audio) {
+      sheet.current?.querySelector('textarea')?.focus();
       setError('Add a description, image, or audio recording before submitting.');
       return;
     }
     if (Boolean(latitude) !== Boolean(longitude)) {
       setError('Enter both latitude and longitude, or leave both blank.');
+      return;
+    }
+    if (!review) {
+      setReview(true);
+      sheet.current?.scrollTo(0, 0);
       return;
     }
     const body = new FormData();
@@ -120,6 +134,7 @@ export function ReportPage({ health, onTrack, onReported }: {
 
   function reset() {
     setReport(null);
+    setReview(false);
     setCopied(false);
     setDescription('');
     setLocationLabel('');
@@ -135,9 +150,16 @@ export function ReportPage({ health, onTrack, onReported }: {
     setMediaError('');
   }
 
+  const map = <CitizenMap latitude={latitude} longitude={longitude} locked={review || Boolean(report)}
+    onPick={(lat, lng) => {
+      setLatitude(lat.toFixed(5));
+      setLongitude(lng.toFixed(5));
+      setLocationError('');
+    }} />;
+
   if (report) {
     return (
-      <section className="citizen-page citizen-result" aria-labelledby="result-title">
+      <>{map}<section className="citizen-page citizen-result" aria-labelledby="result-title">
         <motion.div className="panel report-result" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <span className="confirmation-icon"><ClipboardCheck size={30} /></span>
           <h1 id="result-title" tabIndex={-1} ref={resultHeading}>Report submitted</h1>
@@ -162,58 +184,56 @@ export function ReportPage({ health, onTrack, onReported }: {
             <button className="button button-secondary" type="button" onClick={reset}>Submit another report</button>
           </div>
         </motion.div>
-      </section>
+      </section></>
     );
   }
 
   return (
-    <section className="citizen-page" aria-labelledby="report-title">
+    <>{map}
+    <section ref={sheet} className={`citizen-page sheet${collapsed ? ' compact' : ''}`} aria-labelledby="report-title">
+      <button type="button" className="handle" aria-expanded={!collapsed} aria-label={collapsed ? 'Expand report' : 'Collapse report'}
+        onPointerDown={event => {
+          dragStart.current = event.clientY;
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerUp={event => {
+          const distance = event.clientY - dragStart.current;
+          if (Math.abs(distance) > 24) {
+            sheet.current?.scrollTo(0, 0);
+            setCollapsed(distance > 0);
+          }
+        }}
+        onClick={event => {
+          if (event.detail && Math.abs(event.clientY - dragStart.current) > 24) return;
+          sheet.current?.scrollTo(0, 0); setCollapsed(!collapsed); }}><span/></button>
+      <div hidden={collapsed}>
+      <div className="sheet-meta"><ModeBadge health={health}/><span>Simulation</span></div>
       <div className="page-heading citizen-heading">
         <div lang={locale === 'ur' ? 'ur' : 'en'} dir={locale === 'ur' ? 'rtl' : 'ltr'}>
-          <h1 id="report-title">{labels.title}</h1><p>{labels.intro}</p>
+          <h1 id="report-title" tabIndex={-1}>{review ? (locale === 'ur' ? 'رپورٹ کا جائزہ' : 'Review report') : labels.title}</h1>
         </div>
-        <div className="language-control" role="group" aria-label="Report language">
+        <div hidden={review} className="language-control" role="group" aria-label="Report language">
           <button type="button" aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>English</button>
           <button type="button" aria-pressed={locale === 'ur'} onClick={() => setLocale('ur')} lang="ur">اردو</button>
           <button type="button" aria-pressed={locale === 'roman'} onClick={() => setLocale('roman')}>Roman Urdu</button>
         </div>
       </div>
-      <form className="report-grid" onSubmit={submit}>
-        <div className="panel form-panel report-details">
-          <header className="form-panel-heading"><h2>{labels.incident}</h2></header>
-          <div className="field">
-            <label htmlFor="description">{labels.description}</label>
-            <textarea id="description" dir="auto" value={description} maxLength={2000} rows={5}
-              onChange={(event) => setDescription(event.target.value)} placeholder={labels.placeholder} />
-            <small className="field-count">{description.length} / 2000</small>
-          </div>
-          <div className="field">
-            <div className="field-label">{labels.media}</div>
-            <div className="media-grid">
-              <MediaPicker type="image" file={image} onChange={setImage} onError={setMediaError} />
-              <MediaPicker type="audio" file={audio} onChange={setAudio} onError={setMediaError} />
-            </div>
-            {image && preview && <div className="media-preview"><img src={preview} alt="Attached hazard image preview" /></div>}
-            <VoiceRecorder onFile={setAudio} onError={setMediaError} onActive={setRecording} />
-            {mediaError && <Notice error>{mediaError}</Notice>}
-          </div>
-        </div>
-        <div className="report-side">
+      <form className={review ? "report-grid reviewing" : "report-grid"} onSubmit={submit}>
+        <div hidden={review} className="report-side">
           <div className="panel form-panel">
-            <header className="form-panel-heading">
-              <span className="form-panel-icon"><MapPin size={17} /></span><h2>{labels.location}</h2><small>Optional</small>
-            </header>
-            <div className="field">
-              <label htmlFor="location">{labels.locationLabel}</label>
-              <input id="location" dir="auto" value={locationLabel} onChange={(event) => setLocationLabel(event.target.value)}
-                placeholder="e.g. Gulshan-e-Iqbal" maxLength={120} />
+            <div className="location-head"><span>{labels.location}</span>
+              <button type="button" className="gps-button" onClick={useGps} disabled={gpsBusy}>
+                <LocateFixed size={16} /> {gpsBusy ? 'Getting location…' : 'Use GPS'}
+              </button>
             </div>
-            <button type="button" className="button button-secondary gps-button" onClick={useGps} disabled={gpsBusy}>
-              <LocateFixed size={17} /> {gpsBusy ? 'Getting location…' : 'Use GPS'}
-            </button>
+            <div className="field">
+              <label className="visually-hidden" htmlFor="location">{labels.locationLabel}</label>
+              <MapPin size={18}/><input id="location" dir="auto" value={locationLabel} onChange={(event) => setLocationLabel(event.target.value)}
+                placeholder="Enter a landmark or drop a pin" maxLength={120} />
+            </div>
             <button type="button" className="coordinate-toggle" aria-expanded={coordinateFields} aria-controls="coordinate-fields"
               onClick={() => setCoordinateFields(!coordinateFields)}>
-              <ChevronDown size={16} className={coordinateFields ? 'rotate-180' : ''} /> Coordinates
+              <ChevronDown size={16} className={coordinateFields ? 'rotate-180' : ''} /> {latitude && longitude ? `${latitude}, ${longitude}` : 'Coordinates'}
               {latitude && longitude && <Check size={15} className="text-mint" />}
             </button>
             <div id="coordinate-fields" hidden={!coordinateFields} className="coordinate-grid">
@@ -228,32 +248,59 @@ export function ReportPage({ health, onTrack, onReported }: {
             </div>
             {locationError && <Notice error>{locationError}</Notice>}
           </div>
+        </div>
+        <div hidden={review} className="panel form-panel report-details">
+          <div className="field">
+            <label htmlFor="description">{labels.description}</label>
+            <textarea id="description" dir="auto" value={description} maxLength={2000} rows={3}
+              onChange={(event) => setDescription(event.target.value)} placeholder={labels.placeholder} />
+            <small className="field-count">{description.length} / 2000</small>
+          </div>
+          <div className="field">
+            <div className="field-label">{labels.media}</div>
+            <div className="media-grid">
+              <MediaPicker type="image" file={image} onChange={setImage} onError={setMediaError} />
+              <MediaPicker type="audio" file={audio} onChange={setAudio} onError={setMediaError} />
+            </div>
+            {image && preview && <div className="media-preview"><img src={preview} alt="Attached hazard image preview" /></div>}
+            <VoiceRecorder onFile={setAudio} onError={setMediaError} onActive={setRecording} />
+            {mediaError && <Notice error>{mediaError}</Notice>}
+          </div>
+        </div>
+        {review && <div className="review">
+          <button type="button" className="text-button" onClick={() => { setReview(false); setConsent(false); }} disabled={busy}>Edit details</button>
+          {description && <p dir="auto">{description}</p>}
+          <div><MapPin size={17}/>{[locationLabel, latitude, longitude].filter(Boolean).join(', ') || 'Location omitted'}</div>
+          {preview && <img src={preview} alt="Report attachment"/>}
+          {audio && <p>{audio.name}</p>}
           <div className="privacy-note">
             <ShieldCheck size={19} aria-hidden="true" />
             <p>Use synthetic or sanitized material. Remove personal details, visible faces, plates and exact addresses. Only operators can view submitted coordinates.</p>
           </div>
-        </div>
+        </div>}
         <div className="panel form-panel report-submit">
-          <div className="form-checkboxes">
+          <div hidden={!review} className="form-checkboxes">
             {live && <label className="check-label">
               <input type="checkbox" checked={synthetic} onChange={(event) => setSynthetic(event.target.checked)} />
               <span>This is a synthetic test report.</span>
             </label>}
             {live && <label className="check-label">
-              <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required />
+              <input type="checkbox" disabled={!review} checked={consent} onChange={(event) => setConsent(event.target.checked)} required />
               <span>My report is synthetic or sanitized. I agree to send the description and attachments to Google Gemini for analysis.</span>
             </label>}
             {health?.mode === 'offline' && <div className="offline-hint">Offline demo reports are marked synthetic and processed locally.</div>}
           </div>
           <div className="submit-action">
             <button type="submit" className="button button-primary" disabled={busy || recording || gpsBusy || !health}>
-              {busy ? 'Processing report…' : labels.submit} <ArrowRight size={18} />
+              {busy ? 'Processing report…' : review ? labels.submit : locale === 'ur' ? 'آگے بڑھیں' : 'Continue'} <ArrowRight size={18} />
             </button>
           </div>
           {busy && <Loading label={live ? 'Gemini is analyzing the submission…' : 'Saving the demo report…'} />}
           {error && <Notice error>{error}</Notice>}
         </div>
       </form>
-    </section>
+      </div>
+      {collapsed && <button className="expand" type="button" onClick={() => setCollapsed(false)}>{labels.title} ↑</button>}
+    </section></>
   );
 }

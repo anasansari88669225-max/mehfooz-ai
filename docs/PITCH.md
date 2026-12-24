@@ -6,11 +6,11 @@ One pothole can look like three separate problems in a response center. One pers
 
 **0:25–0:55 · Submit report A**
 
-I’m submitting a synthetic road hazard near Gulshan-e-Iqbal. Here’s the photo and a Roman Urdu description. In live mode, Gemini reads both together. The backend checks the structure of the result before it creates a record with a summary, a proposed severity and a reason, and a suggested department. The citizen receives a tracking ID immediately after the report is saved.
+I’m submitting a synthetic road hazard near Gulshan-e-Iqbal. Here’s the photo and a Roman Urdu description. I can add a voice note and review the pin before I agree to send the evidence to Gemini. The backend checks the structure of the result before it creates a record with a summary, a proposed severity and a reason, and a suggested department. The citizen receives a tracking ID immediately after the report is saved.
 
 **0:55–1:20 · Submit report B and open the command center**
 
-A second person reports broken asphalt about thirty metres away. Mehfooz AI compares the report times, locations, and hazard descriptions. I can open the potential match and see why the system suggested it. An operator decides whether the reports are related. Both citizens retain their tracking IDs.
+A second person reports broken asphalt about forty metres away. Mehfooz AI compares the report times, locations, and hazard descriptions. I can open the potential match and see why the system suggested it. An operator decides whether the reports are related. Both citizens retain their tracking IDs.
 
 **1:20–1:50 · Review the recommendation and save a status update**
 

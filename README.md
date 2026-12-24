@@ -4,7 +4,7 @@
 
 Mehfooz AI turns citizen reports into cases a simulated city operator can review. A citizen can describe a hazard in English, Urdu, or Roman Urdu, attach a photo or voice clip, and share a location. Gemini can turn those inputs into a structured summary, observable evidence, a severity recommendation, and suggested department. The command center brings related reports together for review, and citizens follow the outcome with a private tracking ID.
 
-![Mehfooz AI command center with Karachi incident map, severity distribution, and department breakdown](docs/screenshots/command-center.png)
+![Mehfooz AI reporting panel over a map of Karachi](docs/screenshots/citizen-report.png)
 
 ## Quick start
 
@@ -35,8 +35,8 @@ The model and free tier are documented by Google. Actual availability depends on
 
 ## Try the full loop
 
-1. Open **Report incident** and submit the [synthetic road-hazard photo](demo/synthetic-road-hazard.png) with the first report in the [demo script](docs/DEMO.md). Save the tracking ID.
-2. Submit a separately worded report near the same pin. In the command center, inspect the duplicate suggestion and the evidence behind the match.
+1. Open the map and select **Drop pin here**, click a location, use GPS, or enter coordinates. On a phone, drag the sheet handle down to see more of the map. Select **Continue** to review the report before sending. For a repeatable run, submit the [synthetic road-hazard photo](demo/synthetic-road-hazard.png) with the first report in the [demo script](docs/DEMO.md). Save the tracking ID.
+2. Submit a separately worded report near the same pin. Select **Command center** in the header (the arrow on mobile). After signing in, inspect the duplicate suggestion and the evidence behind the match.
 3. Confirm or dismiss the suggested link. Update the incident status as an operator and look up the tracking ID in the citizen portal to see the timeline.
 4. Explore the map, risk heatmap, department and severity breakdowns, and daily safety intelligence.
 
