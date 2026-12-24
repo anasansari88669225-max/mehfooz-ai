@@ -321,7 +321,7 @@ class IncidentStore:
 
     def includes_synthetic(self) -> bool:
         with self.connect() as conn:
-            return conn.execute("SELECT EXISTS (SELECT 1 FROM incidents WHERE synthetic = 1)").fetchone()[0] == 1
+            return conn.execute("SELECT EXISTS (SELECT 1 FROM incidents WHERE synthetic = 1) AS present").fetchone()["present"] == 1
 
     def daily_metrics(self) -> dict:
         timestamp = now_utc()
@@ -336,13 +336,13 @@ class IncidentStore:
             ).fetchall()
             pending = conn.execute(
                 """
-                SELECT COUNT(*) FROM duplicates AS d
+                SELECT COUNT(*) AS total FROM duplicates AS d
                 JOIN incidents AS a ON a.tracking_id = d.first_id
                 JOIN incidents AS b ON b.tracking_id = d.second_id
                 WHERE d.decision = 'pending' AND (a.created_at >= ? OR b.created_at >= ?)
                 """,
                 (start, start),
-            ).fetchone()[0]
+            ).fetchone()["total"]
         severity = Counter(dict.fromkeys(SEVERITIES, 0))
         departments = Counter(dict.fromkeys(DEPARTMENTS.values(), 0))
         active = 0

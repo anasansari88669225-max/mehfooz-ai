@@ -1,33 +1,44 @@
-# Vercel Services preview
+# Vercel and Supabase release
 
-The repository root contains `vercel.json`. The Vite service builds `frontend/dist` and serves the interface, icons and bundled voice recordings. The FastAPI service uses `vercel_api:app` and installs `backend/requirements.txt` through the root requirements file. Public routing sends `/api` and `/api/*` to FastAPI with the prefix intact. The browser uses same-origin requests and hash-based page navigation. The local Vite development proxy still has a loopback default for local development.
+Keep the Vercel project root at the repository root. Vercel Services builds Vite from `frontend/` and serves FastAPI through `vercel_api:app`. The ordered rewrites send `/api` and `/api/*` to FastAPI with the prefix intact. The frontend, bundled audio, and API share one origin. Use the GitHub integration to build remotely after approval. This avoids the Windows CLI builder-cache symlink failure. [Vercel Services](https://vercel.com/docs/services) · [Git deployments](https://vercel.com/docs/git)
 
-Vercel Services is in beta on Hobby. For a private repository, the Hobby project owner must be the Git author recognized by Vercel. This configuration is for a synthetic Preview environment. Production startup is blocked until the incident store is durable. [Services](https://vercel.com/docs/services) · [Private Git deployments](https://vercel.com/docs/git#deploying-private-git-repositories)
+## Configure Supabase after approval
 
-## Preview environment variables
+1. Create or select a dedicated **Free** Supabase project. Use a separate Preview database and storage project where the account quota permits. Keep Preview inputs synthetic.
+2. Review and apply both [SQL migrations](../supabase/migrations/) in order as the database owner. The first creates the private incident schema and application role. The second configures private photo and audio buckets with file size and MIME limits. Keep anonymous and authenticated Storage policies from granting access to either bucket.
+3. Create a dedicated database login with a strong password and grant it only membership in `mehfooz_api`. The application account should lack schema ownership and database administration privileges. Form the transaction-pooler URL using that login. The pooler username normally ends in the project reference. Use `sslmode=verify-full` so the app verifies the server with trusted CA certificates.
+4. Enable Supabase's S3 protocol for the project. Confirm Storage is patched to version 1.89.10 or newer before issuing signed PUT URLs. Copy the displayed endpoint and region, then generate server-only S3 credentials. These credentials have broad access within the project, so use dedicated Storage. Verify a browser CORS preflight and signed PUT from the eventual Vercel origin. [Supabase Storage advisory](https://github.com/supabase/storage/security/advisories/GHSA-3m3f-pjv4-x2fp)
 
-Set these only on the intended Preview environment. Start with offline mode for a synthetic preview. Keep Gemini keys and operator credentials in Vercel Secret variables.
+The app checks the incident schema at startup. Existing SQLite files stay on the local machine. Moving old incident records is a separate data migration requiring approval.
+
+## Vercel environment variables
 
 | Variable | Requirement |
 | --- | --- |
-| `MEHFOOZ_EPHEMERAL_PREVIEW` | Required on Vercel Preview. Set to `1` to accept temporary synthetic incident storage. |
-| `ADMIN_TOKEN` | Required on Vercel Preview. Use a unique private ASCII token of at least 16 characters with no whitespace. |
-| `MEHFOOZ_MODE` | Optional. Defaults to `offline`. Set to `gemini` for live analysis, drafting, and optional cloud confirmations. |
-| `GEMINI_API_KEY` | Secret required in Gemini mode. Use a project with billing disabled for free-tier use. |
-| `GEMINI_MODEL` | Optional multimodal analysis model override. |
-| `GEMINI_FREE_TIER_TTS` | Optional. Set to `1` only for a Gemini project with billing disabled. Omit to start with bundled confirmation clips. |
+| `DATABASE_URL` | Secret. Restricted PostgreSQL transaction-pooler URL with `sslmode=verify-full`. |
+| `SUPABASE_S3_ENDPOINT` | Exact project HTTPS endpoint ending in `/storage/v1/s3`. |
+| `SUPABASE_S3_REGION` | Region shown in Supabase Storage settings. |
+| `SUPABASE_S3_ACCESS_KEY_ID` | Server secret for signed uploads and cleanup. |
+| `SUPABASE_S3_SECRET_ACCESS_KEY` | Paired server secret. |
+| `CRON_SECRET` | Server secret of at least 32 ASCII characters. Vercel sends it to the production cleanup route daily at 03:00 UTC. Invoke the protected route manually to clean expired uploads in Preview. |
+| `ADMIN_TOKEN` | Private ASCII operator token of at least 16 characters without whitespace. |
+| `MEHFOOZ_MODE` | Optional. Defaults to `offline`; set `gemini` for cloud analysis and live voice drafting. |
+| `GEMINI_API_KEY` | Server secret required in Gemini mode. Use a billing-disabled project for free-tier calls. |
+| `GEMINI_MODEL` | Optional multimodal model override. |
+| `GEMINI_FREE_TIER_TTS` | Optional. Enable with `1` after confirming Gemini billing is disabled. |
 | `SEED_DEMO` | Optional. Defaults to `1` offline and `0` in Gemini mode. |
-| `REPORTS_PER_MINUTE` | Optional per-instance report limit. Defaults to `12`. |
+| `REPORTS_PER_MINUTE` | Optional per-instance throttle. Defaults to `12`. |
 
-`DATABASE_PATH` and `CORS_ORIGINS` are local setup options. Hosted previews use scratch storage and same-origin routing. There is no client-side API URL or secret to configure. Vercel supplies `VERCEL` and `VERCEL_ENV` automatically.
+Vercel supplies `VERCEL` and `VERCEL_ENV`. Scope secrets to the intended environment. Browser builds use relative URLs and need no `VITE_*` secrets. `DATABASE_PATH` remains a local SQLite setting. A synthetic-only temporary preview can be enabled with `MEHFOOZ_EPHEMERAL_PREVIEW=1` and no storage settings. Its SQLite records are instance-local. Production requires PostgreSQL and private Storage.
 
-## Storage and Hobby limits
+## Upload and persistence behavior
 
-- **Incident storage.** SQLite in a function's temporary directory is isolated to that instance. A saved synthetic report may disappear on a cold start and a different instance may fail to find its tracking ID. Durable reports, status history, duplicate review, and aggregate counts require a shared hosted database and a compatible storage adapter. This repository does not currently ship that adapter. [Runtime filesystem](https://vercel.com/docs/functions/runtimes#file-system-support)
-- **Uploaded media.** The app validates and processes report photos and recordings in memory, then discards the originals. The bundled images and audio are static Vite assets. No object store is needed for small report attachments. The existing local limits of 5 MiB for images and 8 MiB for audio can exceed the Hobby limit of 4.5 MB for the entire multipart request. On Hobby, use small synthetic attachments. Preserving full-size uploads requires direct uploads to a private object store and an ingestion path that fetches and cleans up temporary objects. The larger request-body beta requires a paid plan. [Function body limits](https://vercel.com/docs/functions/limitations#request-body-size) · [Private Blob storage](https://vercel.com/docs/vercel-blob/private-storage)
-- **Live voice.** FastAPI negotiates WebRTC over HTTPS. Audio travels between the browser and Gemini with Google's quota and browser permissions. TTS uses same-origin WAV responses, then bundled MP3s, local browser speech and written text. Generated confirmations are cached per instance from fixed phrases. Provider quotas and cold starts can affect the cloud cache and voice availability.
-- **Hosted controls.** App-level rate limits are per instance. Before a public launch, use a shared abuse-control policy for public report, live voice and TTS endpoints. Real incident data belongs in an environment with access controls, retention policies and durable storage.
+Each report can claim one image slot and one audio slot. Each five-minute PUT URL is bound to the generated object key, MIME type, and byte length. The browser uploads bytes directly to private Supabase Storage. FastAPI receives only the report fields and opaque ticket, consumes the ticket once, validates the stored bytes, and sanitizes images before analysis. Raw media is deleted after ingestion. The authenticated cleanup also removes abandoned, failed, or reuploaded objects after expiry. PostgreSQL keeps the incident, duplicate review, and tracking timeline.
 
-## Verification before release
+The 5 MiB photo and 8 MiB audio limits fit Supabase Free and avoid Vercel's 4.5 MB function body limit. Ticket issuance is capped across instances at five per minute and 24 per rolling day. Supabase Free currently includes 500 MB database space, 1 GB file storage and 5 GB uncached egress, and may pause idle projects. Vercel Hobby permits the daily cleanup schedule and is for personal, non-commercial use. Gemini quota and browser permissions still apply. [Supabase Free](https://supabase.com/pricing) · [Vercel Hobby](https://vercel.com/docs/plans/hobby) · [Request limits](https://vercel.com/docs/functions/limitations#request-body-size) · [Supabase S3 compatibility](https://supabase.com/docs/guides/storage/s3/compatibility)
 
-From a local checkout, run the checks in the README. On an explicitly authorized Vercel preview, check `/api/health`, static voice assets under `/voice/`, operator authentication, and the tracking flow with a labeled synthetic report. Verify both cloud TTS sources and the bundled fallback with the project's quota. Treat cross-instance tracking and uploads above the Hobby body limit as production release blockers.
+## Approval and verification
+
+After approval, connect the private repository to the Vercel project and use the remote Git build. Verify that Vercel recognizes the commit author as the Hobby project owner. Test on the approved Preview URL with synthetic content. Confirm the homepage, health API, and bundled audio; submit a photo and a WAV larger than 4.5 MB; confirm the upload goes directly to Supabase and the tracking history survives a fresh function instance. Check that anonymous object access fails, expired tickets fail, and authenticated cleanup removes an abandoned test object. Verify cloud TTS and bundled playback before making a public deployment.
+
+To run the local PostgreSQL integration tests, apply the incident migration to an isolated loopback database named `mehfooz_test*`, grant the test login `mehfooz_api`, and set `MEHFOOZ_TEST_DATABASE_URL` before running pytest. These tests use synthetic data and a local S3 substitute. With no database URL, the local demo continues to use SQLite.

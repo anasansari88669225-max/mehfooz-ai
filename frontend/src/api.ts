@@ -5,6 +5,7 @@ export type DuplicateDecision = 'pending' | 'confirmed' | 'dismissed';
 
 export interface Health {
   mode: Mode;
+  direct_uploads?: boolean;
   model: string | null;
   synthetic_data: boolean;
   demo_admin: boolean;
@@ -116,6 +117,46 @@ function json(method: string, body: unknown): RequestInit {
   return { method, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } };
 }
 
+type AttachmentKind = 'image' | 'audio';
+
+async function uploadReportMedia(body: FormData) {
+  const files: Array<{ kind: AttachmentKind; file: File }> = [];
+  for (const kind of ['image', 'audio'] as const) {
+    const file = body.get(kind);
+    if (file instanceof File) files.push({ kind, file });
+  }
+  if (!files.length) return;
+
+  const authorization = await request<{
+    ticket: string;
+    uploads: Array<{ kind: AttachmentKind; content_type: string; url: string }>;
+  }>('/report-uploads', json('POST', {
+    attachments: files.map(({ kind, file }) => ({ kind, size: file.size, content_type: file.type })),
+    consent: body.get('consent') === 'true',
+    synthetic: body.get('synthetic') === 'true',
+  }));
+  for (const { kind, file } of files) {
+    const slot = authorization.uploads.find(upload => upload.kind === kind);
+    if (!slot) throw new ApiError(0, 'Could not prepare the attachment. Try submitting again.');
+    try {
+      const response = await fetch(slot.url, {
+        method: 'PUT',
+        headers: { 'Content-Type': slot.content_type },
+        body: file,
+        credentials: 'omit',
+        redirect: 'error',
+        referrerPolicy: 'no-referrer',
+        signal: AbortSignal.timeout(90000),
+      });
+      if (!response.ok) throw new Error('Upload rejected');
+    } catch {
+      throw new ApiError(0, 'The attachment upload failed. Your report is still here. Try submitting again.');
+    }
+  }
+  for (const { kind } of files) body.delete(kind);
+  body.set('attachment_ticket', authorization.ticket);
+}
+
 export const api = {
   confirmationVoice: (tier: 'flash' | 'lite', language: 'en' | 'ur', category: Analysis['category'],
     signal: AbortSignal) => fetch(`${apiBase}/confirmation-voice/${tier}/${language}/${category}`, { signal }),
@@ -124,7 +165,10 @@ export const api = {
   romanUrduTranscript: (text: string, signal: AbortSignal) =>
     request<{ text: string }>('/live-voice/roman-urdu', { ...json('POST', { text }), signal }),
   health: () => request<Health>('/health'),
-  report: (body: FormData) => request<Submission>('/reports', { method: 'POST', body }),
+  report: async (body: FormData, directUploads = false) => {
+    if (directUploads) await uploadReportMedia(body);
+    return request<Submission>('/reports', { method: 'POST', body });
+  },
   track: (trackingId: string) => request<TrackReport>(`/track/${encodeURIComponent(trackingId)}`),
   incidents: (token: string) => request<{ incidents: Incident[] }>('/incidents', {}, token),
   detail: (token: string, id: string) => request<Incident>(`/incidents/${encodeURIComponent(id)}`, {}, token),

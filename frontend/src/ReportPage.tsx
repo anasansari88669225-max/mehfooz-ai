@@ -126,7 +126,7 @@ export function ReportPage({ health, onTrack, onReported }: {
     prepareVoice();
     setBusy(true);
     try {
-      setReport(await api.report(body));
+      setReport(await api.report(body, health?.direct_uploads));
       onReported();
     } catch (problem) {
       setError(errorMessage(problem));

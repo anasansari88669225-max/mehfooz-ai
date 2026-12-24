@@ -89,7 +89,7 @@ npm.cmd --prefix frontend run build
 
 ## Vercel Services
 
-The repository includes a same-origin Vercel Services configuration for synthetic previews. See the [Vercel setup guide](docs/VERCEL.md) for environment variables, Hobby limits and production blockers.
+The repository includes a same-origin Vercel Services configuration. Hosted production uses Supabase PostgreSQL and private direct uploads. Local development can still use SQLite. See the [Vercel and Supabase setup guide](docs/VERCEL.md) for migrations, environment variables, Hobby limits, and release checks.
 
 ## Submission materials
 

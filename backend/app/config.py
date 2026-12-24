@@ -3,6 +3,7 @@ import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from tempfile import gettempdir
+from urllib.parse import parse_qs, urlsplit
 
 from dotenv import load_dotenv
 
@@ -18,6 +19,12 @@ class Settings:
     api_key: str = field(default="", repr=False)
     admin_token: str = field(default=DEMO_TOKEN, repr=False)
     database: Path = BACKEND_DIR / "data" / "mehfooz.sqlite3"
+    database_url: str = field(default="", repr=False)
+    storage_endpoint: str = ""
+    storage_region: str = ""
+    storage_access_key: str = field(default="", repr=False)
+    storage_secret_key: str = field(default="", repr=False)
+    cron_secret: str = field(default="", repr=False)
     seed_demo: bool = True
     synthetic_only: bool = False
     free_tier_tts: bool = False
@@ -65,6 +72,12 @@ class Settings:
             api_key=key,
             admin_token=token,
             database=database,
+            database_url=os.getenv("DATABASE_URL", "").strip(),
+            storage_endpoint=os.getenv("SUPABASE_S3_ENDPOINT", "").strip().rstrip("/"),
+            storage_region=os.getenv("SUPABASE_S3_REGION", "").strip(),
+            storage_access_key=os.getenv("SUPABASE_S3_ACCESS_KEY_ID", "").strip(),
+            storage_secret_key=os.getenv("SUPABASE_S3_SECRET_ACCESS_KEY", "").strip(),
+            cron_secret=os.getenv("CRON_SECRET", "").strip(),
             free_tier_tts=os.getenv("GEMINI_FREE_TIER_TTS", "").strip() == "1",
             seed_demo=seed_setting in ("1", "true", "yes"),
             report_limit=report_limit,
@@ -74,18 +87,41 @@ class Settings:
                 else cls.allowed_origins
             ),
         )
-        if os.getenv("VERCEL") != "1":
-            return settings
-        if os.getenv("MEHFOOZ_EPHEMERAL_PREVIEW") != "1" or os.getenv("VERCEL_ENV") == "production":
-            raise ValueError(
-                "Hosted SQLite is temporary. Production requires durable storage. "
-                "Enable MEHFOOZ_EPHEMERAL_PREVIEW only for synthetic previews."
-            )
-        if token == DEMO_TOKEN or len(token) < 16:
-            raise ValueError("Set a private ADMIN_TOKEN of at least 16 characters for a hosted preview.")
-        return replace(
-            settings,
-            database=Path(gettempdir()) / "mehfooz-synthetic-preview.sqlite3",
-            allowed_origins=(),
-            synthetic_only=True,
+        return validate_storage_settings(settings)
+
+
+def validate_storage_settings(settings: Settings) -> Settings:
+    hosted = os.getenv("VERCEL") == "1"
+    storage = (settings.storage_endpoint, settings.storage_region, settings.storage_access_key,
+               settings.storage_secret_key, settings.cron_secret)
+    if any(storage) and not (all(storage) and settings.database_url):
+        raise ValueError("Direct uploads require DATABASE_URL, all four SUPABASE_S3 settings, and CRON_SECRET.")
+    if all(storage):
+        endpoint = urlsplit(settings.storage_endpoint)
+        allowed_host = re.fullmatch(r"[a-z0-9]+(?:\.storage)?\.supabase\.co", endpoint.hostname or "")
+        if (endpoint.scheme != "https" or not allowed_host or endpoint.path != "/storage/v1/s3"
+                or endpoint.username or endpoint.password or endpoint.port or endpoint.query or endpoint.fragment):
+            raise ValueError("Use the HTTPS Supabase S3 endpoint from the Storage dashboard.")
+        if len(settings.cron_secret) < 32 or not settings.cron_secret.isascii():
+            raise ValueError("Set a private CRON_SECRET of at least 32 ASCII characters.")
+    if not hosted:
+        return settings
+    if settings.admin_token == DEMO_TOKEN or len(settings.admin_token) < 16:
+        raise ValueError("Set a private ADMIN_TOKEN of at least 16 characters for a hosted deployment.")
+    if settings.database_url and all(storage):
+        if parse_qs(urlsplit(settings.database_url).query).get("sslmode") != ["verify-full"]:
+            raise ValueError("Hosted DATABASE_URL requires sslmode=verify-full.")
+        return replace(settings, allowed_origins=())
+
+    if (settings.database_url or any(storage) or os.getenv("MEHFOOZ_EPHEMERAL_PREVIEW") != "1"
+            or os.getenv("VERCEL_ENV") == "production"):
+        raise ValueError(
+            "Production requires durable storage. Set DATABASE_URL and the Supabase upload settings. "
+            "Enable MEHFOOZ_EPHEMERAL_PREVIEW only for synthetic previews."
         )
+    return replace(
+        settings,
+        database=Path(gettempdir()) / "mehfooz-synthetic-preview.sqlite3",
+        allowed_origins=(),
+        synthetic_only=True,
+    )

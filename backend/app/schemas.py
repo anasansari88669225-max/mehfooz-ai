@@ -150,6 +150,7 @@ class HealthResult(StrictModel):
     model: str | None
     synthetic_data: bool
     demo_admin: bool
+    direct_uploads: bool | None = None
 
 
 class IntelligenceResult(DailyNarrative):
