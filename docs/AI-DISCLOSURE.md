@@ -10,7 +10,7 @@
 
 - **OpenAI Codex** assisted with architecture, backend and frontend implementation, test creation, debugging, and submission materials.
 - **OpenAI ImageGen** generated [the synthetic road-hazard photo](../demo/synthetic-road-hazard.png). The built-in tool was prompted to show a prominent pothole with broken asphalt and exposed gravel on an anonymous Karachi-inspired street and visibly label it `SYNTHETIC DEMO IMAGE`.
-- **OpenAI Sound** generated a short fictional English report as a private voice-input test fixture.
+- **OpenAI Sound** generated the [fictional English voice note](../demo/synthetic-voice.wav) used to test voice input and show the three-input demo.
 
 ## Demo material
 

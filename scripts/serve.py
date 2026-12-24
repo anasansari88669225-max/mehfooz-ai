@@ -1,5 +1,6 @@
 """Serve the built citizen portal, command center, and API on localhost."""
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -13,6 +14,10 @@ BUILD = ROOT / "frontend" / "dist"
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=8000)
+    args = parser.parse_args()
+
     if not (BUILD / "index.html").is_file():
         raise SystemExit("Build the frontend with npm run build in frontend/ first.")
 
@@ -34,7 +39,7 @@ def main() -> None:
             raise HTTPException(404, "File not found")
         return FileResponse(BUILD / "index.html", headers={"Cache-Control": "no-cache"})
 
-    uvicorn.run(app, host="127.0.0.1", port=8000, access_log=False)
+    uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)
 
 
 if __name__ == "__main__":

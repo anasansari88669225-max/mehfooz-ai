@@ -29,7 +29,7 @@ For frontend hot reload, start the FastAPI server from `backend/` with `python -
 3. Pick a separate `DATABASE_PATH` if you want to preserve the clean offline fixture dataset. Set `SEED_DEMO=1` only if you want labeled synthetic starter incidents in live mode.
 4. Restart the server, unlock the command center with your token, and submit the example from the [demo script](docs/DEMO.md). Successful analysis shows Gemini as its source. Gemini errors surface in the reporting flow.
 
-For a repeatable live check, run `.venv\Scripts\python.exe scripts/check_gemini.py` from a second terminal once the server is in Gemini mode. It submits one labeled synthetic text-and-image report and checks the persisted analysis and provenance. Use a rehearsal database if you want to keep the judging dataset fresh.
+For a repeatable live check, run `.venv\Scripts\python.exe scripts/check_gemini.py` from a second terminal once the server is in Gemini mode. It submits one labeled synthetic report with text, a photo, and voice, then checks the persisted analysis and provenance. Use a rehearsal database to keep the judging dataset fresh. Both `serve.py` and `check_gemini.py` accept `--port` when running a separate rehearsal instance.
 
 The model and free tier are documented by Google. Actual availability depends on the API project and quota. Use synthetic or redacted content with the free tier. Keep faces, licence plates, private addresses, and identifying voice details out of demo uploads. See [model capabilities](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite), [pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite), and [Gemini API terms](https://aistudio.google.com/docs/terms#data-use-unpaid).
 

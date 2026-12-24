@@ -14,10 +14,11 @@
 | Latitude | `24.92665` | `24.92690` |
 | Longitude | `67.10741` | `67.10760` |
 | Photo | `synthetic-road-hazard.png` | Leave blank |
+| Optional audio | [`synthetic-voice.wav`](../demo/synthetic-voice.wav) | Leave blank |
 
 ## Run the demo
 
-1. **Report the hazard.** Open **Report an incident**. Paste report A, enter its label and coordinates, and upload the synthetic image. Mark it as a synthetic report and accept the report processing consent. Select **Submit report**. Show and copy the returned tracking ID.
+1. **Report the hazard.** Open **Report an incident**. Paste report A, enter its label and coordinates, and upload the synthetic image. For the live three-input walkthrough, also attach the included voice note. In Gemini mode, mark it as a synthetic test report and confirm that the data is safe to send to Gemini. Select **Submit report** and save the tracking ID.
 2. **Show the structured evidence.** In **Command center**, open the new incident. Read the actual summary, severity reason, and department recommendation. Point out the analysis mode. For a live run, show the visible hazard reported by Gemini only if the result supports it.
 3. **Report the same hazard again.** Use **Report an incident** for report B. Enter the second location, mark the report as synthetic, and submit. Retain the second tracking ID.
 4. **Review the potential duplicate.** Open report B in the command center. Show the match explanation, including location and hazard evidence when present. After checking both reports, select **Confirm match**. The reports remain trackable individually.
@@ -27,5 +28,5 @@
 ## If the run needs more time
 
 - Recheck the analysis mode and configured model before the presentation. If live Gemini becomes unavailable, switch to offline mode and identify it by name before continuing. If switching mid-run, restart the scenario against the offline database and retain the new tracking IDs.
-- Open the **Safety intelligence** view after showing the tracking update. Explain that the daily brief summarizes the selected day’s incident activity, with model-generated summarization available in Gemini mode.
+- Open **Safety intelligence** after showing the tracking update. In Gemini mode, select **Refresh brief** to generate a summary from the daily incident counts.
 - Keep the [two-minute narration](PITCH.md) ready alongside this checklist.
