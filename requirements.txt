@@ -1,1 +1,11 @@
--r backend/requirements.txt
+# Vercel parses this manifest directly. Keep it in sync with backend/requirements.txt.
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+python-multipart>=0.0.26,<1
+python-dotenv>=1.1,<2
+pydantic>=2.11,<3
+httpx>=0.28,<1
+Pillow>=12,<13
+tzdata>=2025.2
+pg8000>=1.31,<2
+boto3>=1.42,<2
