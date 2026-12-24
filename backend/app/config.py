@@ -1,0 +1,72 @@
+import os
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
+DEMO_TOKEN = "mehfooz-demo"
+
+
+@dataclass(frozen=True)
+class Settings:
+    mode: str = "offline"
+    model: str = DEFAULT_MODEL
+    api_key: str = field(default="", repr=False)
+    admin_token: str = field(default=DEMO_TOKEN, repr=False)
+    database: Path = BACKEND_DIR / "data" / "mehfooz.sqlite3"
+    seed_demo: bool = True
+    report_limit: int = 12
+    allowed_origins: tuple[str, ...] = (
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    )
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        load_dotenv(BACKEND_DIR / ".env", override=False)
+        load_dotenv(BACKEND_DIR.parent / ".env", override=False)
+
+        mode = os.getenv("MEHFOOZ_MODE", "offline").strip().lower()
+        if mode not in ("offline", "gemini"):
+            raise ValueError("MEHFOOZ_MODE must be offline or gemini.")
+        key = os.getenv("GEMINI_API_KEY", "").strip()
+        token = os.getenv("ADMIN_TOKEN", "").strip() or (DEMO_TOKEN if mode == "offline" else "")
+        if mode == "gemini" and not key:
+            raise ValueError("Gemini mode needs GEMINI_API_KEY in the server environment.")
+        if mode == "gemini" and len(token) < 16:
+            raise ValueError("Gemini mode needs a private ADMIN_TOKEN of at least 16 characters.")
+        if token and (not token.isascii() or any(c.isspace() for c in token)):
+            raise ValueError("ADMIN_TOKEN must use ASCII characters without whitespace.")
+
+        model = os.getenv("GEMINI_MODEL", DEFAULT_MODEL).strip()
+        if not re.fullmatch(r"gemini-[a-z0-9][a-z0-9.-]{0,79}", model):
+            raise ValueError("Set GEMINI_MODEL to a Gemini Developer API model ID.")
+        database = Path(os.getenv("DATABASE_PATH") or BACKEND_DIR / "data" / "mehfooz.sqlite3")
+        if not database.is_absolute():
+            database = BACKEND_DIR / database
+
+        seed_setting = os.getenv("SEED_DEMO", "1" if mode == "offline" else "0").strip().lower()
+        if seed_setting not in ("1", "0", "true", "false", "yes", "no"):
+            raise ValueError("SEED_DEMO must be a boolean value.")
+        report_limit = int(os.getenv("REPORTS_PER_MINUTE", "12"))
+        if not 1 <= report_limit <= 120:
+            raise ValueError("REPORTS_PER_MINUTE must be between 1 and 120.")
+
+        origins = os.getenv("CORS_ORIGINS")
+        return cls(
+            mode=mode,
+            model=model,
+            api_key=key,
+            admin_token=token,
+            database=database,
+            seed_demo=seed_setting in ("1", "true", "yes"),
+            report_limit=report_limit,
+            allowed_origins=(
+                tuple(origin.strip() for origin in origins.split(",") if origin.strip())
+                if origins is not None
+                else cls.allowed_origins
+            ),
+        )
