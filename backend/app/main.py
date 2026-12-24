@@ -302,6 +302,9 @@ def create_app(configuration: Settings | None = None) -> FastAPI:
                 if not report.description and not uploads:
                     raise HTTPException(422, "Enter a description or attach an image or voice note.")
 
+                if settings.synthetic_only and settings.mode == "gemini" and not report.synthetic:
+                    raise HTTPException(422, "Mark this report as synthetic to use the hosted preview.")
+
                 if settings.mode == "gemini" and not report.consent:
                     raise HTTPException(422, "Gemini processing requires confirmation of sanitized or synthetic input.")
 

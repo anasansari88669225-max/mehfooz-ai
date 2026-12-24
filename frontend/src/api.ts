@@ -86,7 +86,7 @@ export class ApiError extends Error {
   }
 }
 
-const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+const apiBase = '/api';
 const demoToken = 'mehfooz-demo';
 
 async function request<T>(path: string, options: RequestInit = {}, token?: string): Promise<T> {

@@ -1,7 +1,8 @@
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
+from tempfile import gettempdir
 
 from dotenv import load_dotenv
 
@@ -18,6 +19,7 @@ class Settings:
     admin_token: str = field(default=DEMO_TOKEN, repr=False)
     database: Path = BACKEND_DIR / "data" / "mehfooz.sqlite3"
     seed_demo: bool = True
+    synthetic_only: bool = False
     free_tier_tts: bool = False
     report_limit: int = 12
     allowed_origins: tuple[str, ...] = (
@@ -57,7 +59,7 @@ class Settings:
             raise ValueError("REPORTS_PER_MINUTE must be between 1 and 120.")
 
         origins = os.getenv("CORS_ORIGINS")
-        return cls(
+        settings = cls(
             mode=mode,
             model=model,
             api_key=key,
@@ -71,4 +73,19 @@ class Settings:
                 if origins is not None
                 else cls.allowed_origins
             ),
+        )
+        if os.getenv("VERCEL") != "1":
+            return settings
+        if os.getenv("MEHFOOZ_EPHEMERAL_PREVIEW") != "1" or os.getenv("VERCEL_ENV") == "production":
+            raise ValueError(
+                "Hosted SQLite is temporary. Production requires durable storage. "
+                "Enable MEHFOOZ_EPHEMERAL_PREVIEW only for synthetic previews."
+            )
+        if token == DEMO_TOKEN or len(token) < 16:
+            raise ValueError("Set a private ADMIN_TOKEN of at least 16 characters for a hosted preview.")
+        return replace(
+            settings,
+            database=Path(gettempdir()) / "mehfooz-synthetic-preview.sqlite3",
+            allowed_origins=(),
+            synthetic_only=True,
         )

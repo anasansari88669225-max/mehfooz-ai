@@ -522,3 +522,27 @@ def test_cloud_confirmation_requires_free_tier_setting(live_app):
     app, _ = live_app
     with TestClient(app) as client:
         assert client.get("/api/confirmation-voice/flash/en/road").status_code == 204
+
+
+def test_hosted_preview_refuses_production_and_uses_temporary_storage(monkeypatch):
+    from pathlib import Path
+    from tempfile import gettempdir
+
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.setenv("MEHFOOZ_MODE", "offline")
+    monkeypatch.setenv("MEHFOOZ_EPHEMERAL_PREVIEW", "0")
+    monkeypatch.setenv("ADMIN_TOKEN", "private-test-token")
+    with pytest.raises(ValueError, match="Production requires durable storage"):
+        Settings.from_env()
+
+    monkeypatch.setenv("MEHFOOZ_EPHEMERAL_PREVIEW", "1")
+    monkeypatch.setenv("DATABASE_PATH", "/private/existing.sqlite3")
+    settings = Settings.from_env()
+    assert settings.database.parent == Path(gettempdir())
+    assert settings.allowed_origins == ()
+    assert settings.synthetic_only
+
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    with pytest.raises(ValueError, match="Production requires durable storage"):
+        Settings.from_env()

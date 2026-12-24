@@ -87,6 +87,10 @@ npm.cmd --prefix frontend run build
 - Live conversations and cloud audio depend on Google model availability, project quota, and browser microphone permissions. Roman Urdu transliteration may need editing, and browser speech depends on installed voices.
 - Offline reports and bundled confirmations work locally. OpenStreetMap tiles still require internet access. SQLite files contain private incident records and belong on the local machine.
 
+## Vercel Services
+
+The repository includes a same-origin Vercel Services configuration for synthetic previews. See the [Vercel setup guide](docs/VERCEL.md) for environment variables, Hobby limits and production blockers.
+
 ## Submission materials
 
 - [Devpost project description](docs/DEVPOST.md)
