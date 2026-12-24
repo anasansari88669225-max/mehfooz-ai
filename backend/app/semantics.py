@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from .schemas import Category
 
+WATER_ACCUMULATION_PHRASES = ("pani jama", "پانی جمع")
 HAZARD_TERMS: dict[Category, dict[str, tuple[str, ...]]] = {
     "road": {
         "pothole": ("pothole", "pot hole", "gaddha", "gadha", "garha", "gadda", "khadda", "گڑھا", "گڑھے", "گڑھوں"),
@@ -21,7 +22,9 @@ HAZARD_TERMS: dict[Category, dict[str, tuple[str, ...]]] = {
         "electrical sparks": ("sparks", "sparking", "chingaari", "چنگاری"),
     },
     "flooding": {
-        "street flooding": ("flood", "flooded", "flooding", "standing water", "waterlogging", "pani jama", "سیلاب", "پانی جمع"),
+        "street flooding": (
+            "flood", "flooded", "flooding", "standing water", "waterlogging", "سیلاب", *WATER_ACCUMULATION_PHRASES,
+        ),
         "drain overflow": ("drain overflow", "blocked drain", "sewer overflow", "naala band", "نالہ بند", "گٹر"),
     },
     "medical": {
@@ -53,6 +56,22 @@ ROMAN_URDU_WORDS = set(
 )
 URDU = re.compile(r"[\u0600-\u06FF\u0750-\u077F]")
 WORD = re.compile(r"[^\W_]+", re.UNICODE)
+CLAUSE_BREAK = re.compile(r"[.!?,;۔،؛؟\r\n]+")
+FLOOD_CONTEXT = re.compile(
+    r"\b(?:سڑک(?:وں)?|گلی(?:وں)?|راست(?:ہ|ے|وں)|چوک|انڈر پاس|بارش|"
+    r"sarak|sadak|road|street|gali|galli|ra?asta|chowk|underpass|ba?arish)\b"
+)
+WATER_ACCUMULATION = re.compile(
+    r"\b(?:پانی(?: \w+){0,6}? (?:جمع|کھڑا|بھر(?:ا|ی)?)|"
+    r"paa?ni(?: \w+){0,6}? (?:jama|khara|khada|bhar(?:a|i)?))\b"
+)
+NEGATION = r"(?:نہیں|نہ|nahin?|naheen|nai|na)"
+UNRELATED_ACCUMULATION = re.compile(
+    rf"\b(?:{NEGATION}|لوگ|ٹینک(?:ی)?|بوتل(?:وں)?|برتن|بل|log|tank|tanki|bottles?|bartan|bill)\b"
+)
+NEGATED_ACCUMULATION_END = re.compile(
+    rf"(?: (?:ہو|ہوا|ہوئی|ہے|ہی|ابھی|ho|hua|hui|hai|hi|abhi)){{0,3}} {NEGATION}\b"
+)
 
 
 def normalize(text: str) -> str:
@@ -88,11 +107,31 @@ class Hazard:
     concepts: tuple[str, ...]
 
 
-def classify(text: str) -> Hazard:
+def has_water_accumulation(text: str) -> bool:
+    # Split before normalization so separate statements cannot supply each other's cues.
+    for clause in map(normalize, CLAUSE_BREAK.split(text)):
+        has_context = FLOOD_CONTEXT.search(clause) is not None
+        for match in WATER_ACCUMULATION.finditer(clause):
+            phrase = match.group()
+            if not has_context and phrase not in WATER_ACCUMULATION_PHRASES:
+                continue
+            if UNRELATED_ACCUMULATION.search(phrase) or NEGATED_ACCUMULATION_END.match(clause, match.end()):
+                continue
+            return True
+    return False
+
+
+def classify(text: str, *, offline: bool = False) -> Hazard:
     normalized = normalize(text)
+    water_accumulation = offline and has_water_accumulation(text)
     matches = [
         Hazard(category, tuple(
-            kind for kind, phrases in rules.items() if any(has_phrase(normalized, phrase) for phrase in phrases)
+            kind for kind, phrases in rules.items()
+            if (kind == "street flooding" and water_accumulation)
+            or any(
+                has_phrase(normalized, phrase) for phrase in phrases
+                if not offline or phrase not in WATER_ACCUMULATION_PHRASES
+            )
         ))
         for category, rules in HAZARD_TERMS.items()
     ]

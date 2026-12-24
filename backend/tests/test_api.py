@@ -127,6 +127,73 @@ def test_duplicate_requires_matching_hazard_and_locality(client):
     assert admin_detail(client, different)["duplicates"] == []
 
 
+@pytest.mark.parametrize(
+    ("description", "language", "category", "department"),
+    [
+        pytest.param(
+            "Standing water covers the road outside the bus stop.",
+            "english", "flooding", "Water & Drainage", id="english-standing-water",
+        ),
+        pytest.param(
+            "ملیر میں بارش کا پانی سڑک پر جمع ہو گیا ہے۔ پانی اتنا گہرا ہے کہ گاڑیاں نہیں گزر سکتیں۔",
+            "urdu", "flooding", "Water & Drainage", id="urdu-malir-report",
+        ),
+        pytest.param(
+            "گلی میں بارش کا پانی کئی گھنٹوں سے کھڑا ہے اور لوگ نہیں گزر سکتے۔",
+            "urdu", "flooding", "Water & Drainage", id="urdu-street-water-obstruction",
+        ),
+        pytest.param(
+            "Is sarak par pani jama hai.",
+            "roman_urdu", "flooding", "Water & Drainage", id="roman-urdu-contiguous",
+        ),
+        pytest.param(
+            "Malir mein paani sarak par bohat der se jama hai.",
+            "roman_urdu", "flooding", "Water & Drainage", id="roman-urdu-separated",
+        ),
+        pytest.param(
+            "There are water bottles beside a pothole near the bus stop.",
+            "english", "road", "Roads & Infrastructure", id="english-road-hazard-with-water-mention",
+        ),
+        pytest.param(
+            "سڑک پر بارش ہوئی مگر پانی وہاں بالکل جمع نہیں ہوا۔",
+            "urdu", "other", "Municipal Control", id="urdu-no-accumulation",
+        ),
+        pytest.param(
+            "Paani sarak par jama nahi hua aur traffic chal rahi hai.",
+            "roman_urdu", "other", "Municipal Control", id="roman-urdu-no-accumulation",
+        ),
+        pytest.param(
+            "سڑک پر پانی جمع نہیں ہوا۔",
+            "urdu", "other", "Municipal Control", id="urdu-contiguous-no-accumulation",
+        ),
+        pytest.param(
+            "Sarak par pani jama nahi hua.",
+            "roman_urdu", "other", "Municipal Control", id="roman-urdu-contiguous-no-accumulation",
+        ),
+        pytest.param(
+            "سڑک کے کنارے پانی ٹینکی میں جمع کیا گیا ہے۔",
+            "urdu", "other", "Municipal Control", id="urdu-water-in-storage",
+        ),
+        pytest.param(
+            "سڑک پر پانی پینے کے لیے لوگ جمع ہوئے ہیں۔",
+            "urdu", "other", "Municipal Control", id="urdu-gathering-people",
+        ),
+        pytest.param(
+            "سڑک کے کنارے پانی دستیاب ہے۔ کچرا جمع کر دیا گیا۔",
+            "urdu", "other", "Municipal Control", id="urdu-unrelated-sentences",
+        ),
+    ],
+)
+def test_offline_flood_classification(client, description, language, category, department):
+    response = client.post("/api/reports", data={"description": description, "location_label": "Malir"})
+    assert response.status_code == 201, response.text
+    incident = admin_detail(client, response.json()["tracking_id"])
+    assert incident["analysis_source"] == "offline"
+    assert incident["analysis"]["language"] == language
+    assert incident["analysis"]["category"] == category
+    assert incident["analysis"]["department"] == department
+
+
 def test_concurrent_reports_find_the_same_pair_once(client):
     def submit(data):
         response = client.post("/api/reports", data=data)

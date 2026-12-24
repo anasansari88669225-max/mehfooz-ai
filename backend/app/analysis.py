@@ -151,7 +151,7 @@ class GeminiService:
 
 
 def analyze_offline(description: str, image: Media | None, audio: Media | None) -> Analysis:
-    hazard = classify(description)
+    hazard = classify(description, offline=True)
     title = {
         "road": "Road surface hazard",
         "fire": "Fire or smoke report",
