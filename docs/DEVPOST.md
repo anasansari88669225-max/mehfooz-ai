@@ -12,6 +12,8 @@ One pothole can appear across several reports. A resident might describe it in R
 
 The reporting screen opens on a Karachi map. Residents can move a pin, use GPS, or enter a landmark. On phones, the report sheet slides down so people can inspect the map. Residents can submit a description in English, Urdu, or Roman Urdu, attach a photo or audio recording, and share a location. In Gemini mode, the server sends the selected evidence to Gemini and validates the structured response. The resulting incident has a summary, a suggested severity with a reason, and a suggested department.
 
+After saving, the app reads the suggested incident category aloud in English or Urdu. Roman Urdu users see Latin-script text and hear spoken Urdu. Gemini TTS generated the bundled confirmations.
+
 Mehfooz AI compares recent reports using proximity, timing, and hazard evidence. Potential matches appear with reasons for the operator to review. Each reporter keeps their tracking ID. Operators can investigate incidents on a Karachi map, review severity and department breakdowns, and update status. Citizens can check the resulting timeline using their tracking IDs.
 
 The command center supports a daily safety brief from aggregate incident data. Sample incidents and the included road-hazard photo are synthetic. Department recommendations and status updates are part of a simulation. The prototype performs no real dispatch.

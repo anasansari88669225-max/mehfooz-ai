@@ -40,6 +40,14 @@ The model and free tier are documented by Google. Actual availability depends on
 3. Confirm or dismiss the suggested link. Update the incident status as an operator and look up the tracking ID in the citizen portal to see the timeline.
 4. Explore the map, risk heatmap, department and severity breakdowns, and daily safety intelligence.
 
+## Spoken report confirmation
+
+After a successful save, the app displays and speaks a short response based on the analysis category and detected language. Roman Urdu appears in Latin script and plays in spoken Urdu. Mixed or unknown results use Urdu script cues and the selected form language.
+
+The player uses 14 bundled Gemini speech recordings, covering seven categories in English and Urdu. They work without a speech API call at submission time. If a recording cannot load, the app tries a matching browser speech voice. Use Replay when a browser blocks automatic playback. Mute and volume preferences are saved on the device. The confirmation stays on screen even when audio is unavailable.
+
+![Spoken confirmation after a saved Roman Urdu report](docs/screenshots/voice-response.png)
+
 ## Architecture and data handling
 
 React, TypeScript, and Vite power the citizen portal and command center. Tailwind CSS and Framer Motion style and animate the interface. Leaflet and OpenStreetMap power the map, and Recharts renders incident breakdowns. FastAPI validates the API contract with Pydantic, calls Gemini from the backend, and persists cases and timelines in SQLite. Duplicate suggestions combine nearby location and time with overlap in normalized incident evidence. Operator decisions stay in the simulation.

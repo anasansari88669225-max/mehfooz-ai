@@ -40,6 +40,11 @@ export interface Analysis {
   semantic_tags: string[];
 }
 
+export interface Submission extends TrackReport {
+  language: Analysis['language'];
+  category: Analysis['category'];
+}
+
 export interface Duplicate {
   tracking_id: string;
   title: string;
@@ -113,7 +118,7 @@ function json(method: string, body: unknown): RequestInit {
 
 export const api = {
   health: () => request<Health>('/health'),
-  report: (body: FormData) => request<TrackReport>('/reports', { method: 'POST', body }),
+  report: (body: FormData) => request<Submission>('/reports', { method: 'POST', body }),
   track: (trackingId: string) => request<TrackReport>(`/track/${encodeURIComponent(trackingId)}`),
   incidents: (token: string) => request<{ incidents: Incident[] }>('/incidents', {}, token),
   detail: (token: string, id: string) => request<Incident>(`/incidents/${encodeURIComponent(id)}`, {}, token),

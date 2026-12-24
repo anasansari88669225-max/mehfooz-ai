@@ -1,0 +1,37 @@
+{
+  "road": {
+    "en": "Your report has been saved for review. The analysis suggests a road hazard. This simulation does not contact emergency services.",
+    "ur": "آپ کی رپورٹ محفوظ ہو گئی ہے۔ تجزیے میں سڑک کے خطرے کی نشاندہی ہوئی ہے۔ یہ ایک مشق ہے۔ کسی ہنگامی سروس سے رابطہ نہیں کیا گیا۔",
+    "roman": "Aap ki report mehfooz ho gayi hai. Tajziye mein sarak ke khatre ki nishandahi hui hai. Yeh aik mashq hai. Kisi hangami service se rabta nahi kiya gaya."
+  },
+  "flooding": {
+    "en": "Your report has been saved for review. The analysis suggests flooding or a drainage issue. This simulation does not contact emergency services.",
+    "ur": "آپ کی رپورٹ محفوظ ہو گئی ہے۔ تجزیے میں پانی جمع ہونے یا نکاسی کے مسئلے کی نشاندہی ہوئی ہے۔ یہ ایک مشق ہے۔ کسی ہنگامی سروس سے رابطہ نہیں کیا گیا۔",
+    "roman": "Aap ki report mehfooz ho gayi hai. Tajziye mein pani jama hone ya nikasi ke maslay ki nishandahi hui hai. Yeh aik mashq hai. Kisi hangami service se rabta nahi kiya gaya."
+  },
+  "fire": {
+    "en": "Your report has been saved for review. The analysis suggests a possible fire. This simulation does not contact emergency services.",
+    "ur": "آپ کی رپورٹ محفوظ ہو گئی ہے۔ تجزیے میں ممکنہ آگ کی نشاندہی ہوئی ہے۔ یہ ایک مشق ہے۔ کسی ہنگامی سروس سے رابطہ نہیں کیا گیا۔",
+    "roman": "Aap ki report mehfooz ho gayi hai. Tajziye mein mumkina aag ki nishandahi hui hai. Yeh aik mashq hai. Kisi hangami service se rabta nahi kiya gaya."
+  },
+  "electrical": {
+    "en": "Your report has been saved for review. The analysis suggests an electrical hazard. This simulation does not contact emergency services.",
+    "ur": "آپ کی رپورٹ محفوظ ہو گئی ہے۔ تجزیے میں بجلی کے خطرے کی نشاندہی ہوئی ہے۔ یہ ایک مشق ہے۔ کسی ہنگامی سروس سے رابطہ نہیں کیا گیا۔",
+    "roman": "Aap ki report mehfooz ho gayi hai. Tajziye mein bijli ke khatre ki nishandahi hui hai. Yeh aik mashq hai. Kisi hangami service se rabta nahi kiya gaya."
+  },
+  "medical": {
+    "en": "Your report has been saved for review. The analysis suggests a medical concern. This simulation does not contact emergency services.",
+    "ur": "آپ کی رپورٹ محفوظ ہو گئی ہے۔ تجزیے میں طبی مسئلے کی نشاندہی ہوئی ہے۔ یہ ایک مشق ہے۔ کسی ہنگامی سروس سے رابطہ نہیں کیا گیا۔",
+    "roman": "Aap ki report mehfooz ho gayi hai. Tajziye mein tibbi maslay ki nishandahi hui hai. Yeh aik mashq hai. Kisi hangami service se rabta nahi kiya gaya."
+  },
+  "public_safety": {
+    "en": "Your report has been saved for review. The analysis suggests a public safety concern. This simulation does not contact emergency services.",
+    "ur": "آپ کی رپورٹ محفوظ ہو گئی ہے۔ تجزیے میں عوامی تحفظ کے مسئلے کی نشاندہی ہوئی ہے۔ یہ ایک مشق ہے۔ کسی ہنگامی سروس سے رابطہ نہیں کیا گیا۔",
+    "roman": "Aap ki report mehfooz ho gayi hai. Tajziye mein awami tahaffuz ke maslay ki nishandahi hui hai. Yeh aik mashq hai. Kisi hangami service se rabta nahi kiya gaya."
+  },
+  "other": {
+    "en": "Your report has been saved. Use your tracking ID to check for updates. This simulation does not contact emergency services.",
+    "ur": "آپ کی رپورٹ محفوظ ہو گئی ہے۔ تازہ معلومات کے لیے اپنی ٹریکنگ آئی ڈی استعمال کریں۔ یہ ایک مشق ہے۔ کسی ہنگامی سروس سے رابطہ نہیں کیا گیا۔",
+    "roman": "Aap ki report mehfooz ho gayi hai. Taza maloomat ke liye apni tracking ID istemal karein. Yeh aik mashq hai. Kisi hangami service se rabta nahi kiya gaya."
+  }
+}

@@ -6,6 +6,10 @@
 - **Offline demo mode** produces deterministic analysis without a Gemini call. The dashboard and demo walkthrough identify this mode explicitly.
 - **Human decisions** are required for operational status changes. The entire response workflow is simulated and department suggestions do not initiate dispatch.
 
+## Confirmation voice
+
+Google Gemini 2.5 Flash Preview TTS and Gemini 3.1 Flash TTS Preview generated the English and Urdu confirmation recordings from fixed scripts. The client selects a recording using the saved report’s category and language. These scripts exclude identifying details, coordinates, tracking IDs and raw incident descriptions. The player can use a matching browser speech voice if a recording fails.
+
 ## AI used in development
 
 - **OpenAI Codex** assisted with architecture, backend and frontend implementation, test creation, debugging, and submission materials.

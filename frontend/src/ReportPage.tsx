@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, ChevronDown, ClipboardCheck, LocateFixed, MapPin, ShieldCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { api, errorMessage, type Health, type TrackReport } from './api';
+import { api, errorMessage, type Health, type Submission } from './api';
+import { VoiceResponse, prepareVoice } from './VoiceResponse';
 import { CitizenMap } from './CitizenMap';
 import { MediaPicker, VoiceRecorder } from './MediaInput';
 import { Loading, ModeBadge, Notice, StatusBadge, SyntheticBadge } from './ui';
@@ -47,7 +48,7 @@ export function ReportPage({ health, onTrack, onReported }: {
   const [error, setError] = useState('');
   const [mediaError, setMediaError] = useState('');
   const [locationError, setLocationError] = useState('');
-  const [report, setReport] = useState<TrackReport | null>(null);
+  const [report, setReport] = useState<Submission | null>(null);
   const [copied, setCopied] = useState(false);
   const [review, setReview] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -121,6 +122,7 @@ export function ReportPage({ health, onTrack, onReported }: {
     if (audio) body.set('audio', audio, audio.name);
     if (consent) body.set('consent', 'true');
     if (synthetic) body.set('synthetic', 'true');
+    prepareVoice();
     setBusy(true);
     try {
       setReport(await api.report(body));
@@ -163,7 +165,8 @@ export function ReportPage({ health, onTrack, onReported }: {
         <motion.div className="panel report-result" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <span className="confirmation-icon"><ClipboardCheck size={30} /></span>
           <h1 id="result-title" tabIndex={-1} ref={resultHeading}>Report submitted</h1>
-          <p>Save this tracking ID to check the status and view updates.</p>
+          <VoiceResponse report={report} locale={locale} description={description} />
+          <p>Keep your tracking ID to check for updates.</p>
           <div className="tracking-id">
             <span>{report.tracking_id}</span>
             <button type="button" className="button button-quiet" onClick={async () => {
@@ -290,6 +293,7 @@ export function ReportPage({ health, onTrack, onReported }: {
             </label>}
             {health?.mode === 'offline' && <div className="offline-hint">Offline demo reports are marked synthetic and processed locally.</div>}
           </div>
+          {review && <small className="voice-consent">A spoken confirmation will play after saving. This simulation does not contact emergency services.</small>}
           <div className="submit-action">
             <button type="submit" className="button button-primary" disabled={busy || recording || gpsBusy || !health}>
               {busy ? 'Processing report…' : review ? labels.submit : locale === 'ur' ? 'آگے بڑھیں' : 'Continue'} <ArrowRight size={18} />

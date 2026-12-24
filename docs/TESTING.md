@@ -15,11 +15,12 @@ Verified the map-first release on December 25, 2026 PKT on Windows with Python 3
 | Live Gemini model | The configured project's model endpoint returned HTTP 200 for `gemini-3.5-flash-lite` and advertised `generateContent`. The application then received structured responses from that API. |
 | Live multimodal and language tests | The Roman Urdu report, photo, and voice clip returned findings for the pothole, broken asphalt, and exposed gravel, plus a summary of the voice note. A nearby report in English matched at 39 m. A separate Urdu-script report returned the flooding category and the Water & Drainage recommendation. |
 | Live daily intelligence | Refreshing the brief in the authenticated command center generated and displayed a Gemini summary of the daily aggregate counts. |
+| Voice playback | Captured sound from Chrome’s Web Audio output for English and Roman Urdu road reports. The mobile Urdu flooding test exercised replay, stop, mute, volume and persistence. Headless Chrome exposed zero SpeechSynthesis voices, so a device-voice fallback could not be heard in this environment. |
 | Gemini contract | Automated tests also verified request formatting, consent, structured-response validation, and provider-failure handling with a simulated provider. |
 
 A Gemini request returned HTTP 503 during rehearsal. A subsequent run completed the live workflow with the same configuration.
 
-The silent, 90-second recorded walkthrough uses live Gemini, labeled synthetic reports, and simulated operator actions. The offline analyzer uses report text and acknowledges attachments. Live Gemini interprets the attached photo and voice note.
+The 90-second walkthrough with captured English and Urdu voice responses uses live Gemini, labeled synthetic reports, and simulated operator actions. The offline analyzer uses report text and acknowledges attachments. Live Gemini interprets the attached photo and voice note.
 
 ## Repeat the checks
 

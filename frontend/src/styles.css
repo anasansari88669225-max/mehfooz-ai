@@ -629,3 +629,27 @@ input::placeholder, textarea::placeholder { color: #676767; }
   .button:active, .map-actions button:active { transform: scale(.97); }
   .target-pin:hover b { transform: translateY(-3px); }
 }
+
+.voice-consent { font-size: 12px; line-height: 1.5; color: var(--muted); }
+.voice > p { font-size: 14px; line-height: 1.55; margin-bottom: 14px; }
+.voice > p[lang=ur] { font-size: 18px; line-height: 1.8; }
+.voice-panel { background: #101010; color: #fff; border-radius: 16px; padding: 15px 16px 10px; }
+.voice-state, .voice-actions, .wave { display: flex; align-items: center; justify-content: space-between; }
+.voice-state { font-size: 12px; font-weight: 610; flex-wrap: wrap; gap: 5px; }
+.voice-state span + span { color: #ccc; font-size: 11px; font-weight: 470; }
+.wave { height: 46px; margin-block: 3px; }
+.wave i { width: 1.15%; border-radius: 4px; background: white; height: 4px; transition: height .08s linear; }
+.wave:not(.active) i { height: 3px !important; opacity: .5; }
+.wave.active.device i { animation: speak .55s ease-in-out infinite alternate; }
+@keyframes speak { to { height: 28px; } }
+.voice-actions { gap: 6px; }
+.voice-actions button { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
+.voice-actions button:first-child { background: white; color: black; }
+.voice-actions button:nth-child(3) { margin-left: auto; }
+.voice-actions button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px #aaa; }
+.voice-actions input { width: 35%; height: 34px; accent-color: white; }
+.voice-actions :focus-visible { outline-color: white; }
+@media (prefers-reduced-motion: reduce) {
+  .wave.active i:nth-child(odd) { height: 15px; animation: none; }
+  .wave.active.device i { animation: none; }
+}

@@ -115,6 +115,11 @@ class TrackingResult(StrictModel):
     timeline: list[TimelineEntry]
 
 
+class SubmissionResult(TrackingResult):
+    language: Language
+    category: Category
+
+
 class DuplicateCandidate(StrictModel):
     tracking_id: str
     title: str

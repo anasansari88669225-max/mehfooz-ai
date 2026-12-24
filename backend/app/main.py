@@ -30,6 +30,7 @@ from .schemas import (
     Modality,
     ReportInput,
     StatusUpdate,
+    SubmissionResult,
     TrackingResult,
 )
 from .store import IncidentStore, InvalidTransition, NotFound, now_utc
@@ -153,7 +154,7 @@ def create_app(configuration: Settings | None = None) -> FastAPI:
             demo_admin=settings.mode == "offline" and settings.admin_token == DEMO_TOKEN,
         )
 
-    @app.post("/api/reports", status_code=201, response_model=TrackingResult, openapi_extra=REPORT_REQUEST_BODY)
+    @app.post("/api/reports", status_code=201, response_model=SubmissionResult, openapi_extra=REPORT_REQUEST_BODY)
     async def create_report(request: Request):
         content_type = request.headers.get("content-type", "").partition(";")[0].strip().lower()
         if content_type not in {"multipart/form-data", "application/x-www-form-urlencoded"}:
@@ -206,7 +207,8 @@ def create_app(configuration: Settings | None = None) -> FastAPI:
             analysis = analyze_offline(report.description, image, audio)
             report.synthetic = True
             source = "offline"
-        return await run_in_threadpool(store.add, report, analysis, source, modalities)
+        saved = await run_in_threadpool(store.add, report, analysis, source, modalities)
+        return SubmissionResult(**saved.model_dump(), language=analysis.language, category=analysis.category)
 
     @app.get("/api/track/{tracking_id}", response_model=TrackingResult)
     def track(tracking_id: str):

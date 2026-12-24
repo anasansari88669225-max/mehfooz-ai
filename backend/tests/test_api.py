@@ -189,6 +189,10 @@ def test_offline_flood_classification(client, description, language, category, d
     assert response.status_code == 201, response.text
     incident = admin_detail(client, response.json()["tracking_id"])
     assert incident["analysis_source"] == "offline"
+    assert response.json()["language"] == language
+    assert response.json()["category"] == category
+    tracking = client.get(f"/api/track/{incident['tracking_id']}").json()
+    assert not {"language", "category", "analysis"} & tracking.keys()
     assert incident["analysis"]["language"] == language
     assert incident["analysis"]["category"] == category
     assert incident["analysis"]["department"] == department
