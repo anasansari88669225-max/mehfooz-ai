@@ -40,13 +40,11 @@ The model and free tier are documented by Google. Actual availability depends on
 3. Confirm or dismiss the suggested link. Update the incident status as an operator and look up the tracking ID in the citizen portal to see the timeline.
 4. Explore the map, risk heatmap, department and severity breakdowns, and daily safety intelligence.
 
-## Spoken report confirmation
+## Live voice drafting
 
-After a successful save, the app displays and speaks a short response based on the analysis category and detected language. Roman Urdu appears in Latin script and plays in spoken Urdu. Mixed or unknown results use Urdu script cues and the selected form language.
+In Gemini mode, select **Start live voice** and allow microphone access to talk with Gemini Live Duplex 1. Describe a synthetic incident in English or Urdu. You can speak while the assistant replies, pause the microphone, mute the speakers, or end the session. Select **Use transcript in report** to copy your words into the editable description, then review and submit through the existing report form.
 
-The player uses 14 bundled Gemini speech recordings, covering seven categories in English and Urdu. They work without a speech API call at submission time. If a recording cannot load, the app tries a matching browser speech voice. Use Replay when a browser blocks automatic playback. Mute and volume preferences are saved on the device. The confirmation stays on screen even when audio is unavailable.
-
-![Spoken confirmation after a saved Roman Urdu report](docs/screenshots/voice-response.png)
+The app confirms the save after the submission succeeds. The conversation helps draft the report and does not contact emergency services. The server uses the existing Gemini project to negotiate WebRTC and keeps its API key on the server. Google applies a separate [Live Duplex quota](https://aistudio.google.com/docs/rate-limits#gemini-live-duplex-1). The report form also supports typed descriptions and recorded attachments. Offline mode still plays its bundled confirmation clips.
 
 ## Architecture and data handling
 

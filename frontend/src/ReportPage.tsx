@@ -3,6 +3,7 @@ import { ArrowRight, Check, ChevronDown, ClipboardCheck, LocateFixed, MapPin, Sh
 import { motion } from 'framer-motion';
 import { api, errorMessage, type Health, type Submission } from './api';
 import { VoiceResponse, prepareVoice } from './VoiceResponse';
+import { LiveVoice } from './LiveVoice';
 import { CitizenMap } from './CitizenMap';
 import { MediaPicker, VoiceRecorder } from './MediaInput';
 import { Loading, ModeBadge, Notice, StatusBadge, SyntheticBadge } from './ui';
@@ -122,7 +123,7 @@ export function ReportPage({ health, onTrack, onReported }: {
     if (audio) body.set('audio', audio, audio.name);
     if (consent) body.set('consent', 'true');
     if (synthetic) body.set('synthetic', 'true');
-    prepareVoice();
+    if (!live) prepareVoice();
     setBusy(true);
     try {
       setReport(await api.report(body));
@@ -165,7 +166,9 @@ export function ReportPage({ health, onTrack, onReported }: {
         <motion.div className="panel report-result" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <span className="confirmation-icon"><ClipboardCheck size={30} /></span>
           <h1 id="result-title" tabIndex={-1} ref={resultHeading}>Report submitted</h1>
-          <VoiceResponse report={report} locale={locale} description={description} />
+          {report.analysis_source === 'offline'
+            ? <VoiceResponse report={report} locale={locale} description={description} />
+            : <p role="status">Your report was saved. Emergency services were not contacted or dispatched.</p>}
           <p>Keep your tracking ID to check for updates.</p>
           <div className="tracking-id">
             <span>{report.tracking_id}</span>
@@ -259,6 +262,8 @@ export function ReportPage({ health, onTrack, onReported }: {
               onChange={(event) => setDescription(event.target.value)} placeholder={labels.placeholder} />
             <small className="field-count">{description.length} / 2000</small>
           </div>
+          {live && !review && !recording && <LiveVoice onDraft={text => setDescription(current =>
+            [current.trim(), text].filter(Boolean).join(' ').slice(0, 2000))} />}
           <div className="field">
             <div className="field-label">{labels.media}</div>
             <div className="media-grid">
@@ -293,7 +298,7 @@ export function ReportPage({ health, onTrack, onReported }: {
             </label>}
             {health?.mode === 'offline' && <div className="offline-hint">Offline demo reports are marked synthetic and processed locally.</div>}
           </div>
-          {review && <small className="voice-consent">A spoken confirmation will play after saving. This simulation does not contact emergency services.</small>}
+          {review && <small className="voice-consent">This simulation does not contact emergency services.</small>}
           <div className="submit-action">
             <button type="submit" className="button button-primary" disabled={busy || recording || gpsBusy || !health}>
               {busy ? 'Processing report…' : review ? labels.submit : locale === 'ur' ? 'آگے بڑھیں' : 'Continue'} <ArrowRight size={18} />

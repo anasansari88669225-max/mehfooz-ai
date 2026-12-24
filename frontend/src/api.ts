@@ -117,6 +117,8 @@ function json(method: string, body: unknown): RequestInit {
 }
 
 export const api = {
+  liveVoice: (offer_sdp: string, signal: AbortSignal) =>
+    request<{ answer_sdp: string }>('/live-voice', { ...json('POST', { offer_sdp }), signal }),
   health: () => request<Health>('/health'),
   report: (body: FormData) => request<Submission>('/reports', { method: 'POST', body }),
   track: (trackingId: string) => request<TrackReport>(`/track/${encodeURIComponent(trackingId)}`),

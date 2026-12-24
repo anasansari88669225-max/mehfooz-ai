@@ -364,3 +364,51 @@ def test_invalid_gemini_output_is_neither_saved_nor_disguised(live_app):
         incidents = client.get("/api/incidents", headers={"Authorization": "Bearer test-private-token"})
         assert incidents.json() == {"incidents": []}
         client.portal.call(mocked.aclose)
+
+
+@pytest.mark.parametrize("provider_status", [200, 429])
+def test_live_voice_negotiation_keeps_key_server_side(live_app, provider_status):
+    app, settings = live_app
+    offer = "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n"
+    requests = []
+
+    def provider(request):
+        requests.append((request.method, request.url.path))
+        assert request.headers["x-goog-api-key"] == settings.api_key
+        if request.url.path == "/v1beta/interactions":
+            body = json.loads(request.content)
+            assert body["model"] == "gemini-live-duplex-1"
+            assert body["store"] is False
+            assert "Never say a report was submitted" in body["system_instruction"]
+            return httpx.Response(200, json={"id": "test-interaction"})
+        if request.url.path.endswith(":webrtc"):
+            assert json.loads(request.content) == {"offer_sdp": offer}
+            return httpx.Response(provider_status, json={"answer_sdp": offer})
+        assert request.method == "DELETE"
+        return httpx.Response(200, json={})
+
+    with TestClient(app) as client:
+        mocked = httpx.AsyncClient(transport=httpx.MockTransport(provider))
+        app.state.gemini.client = mocked
+        try:
+            response = client.post("/api/live-voice", json={"offer_sdp": offer})
+        finally:
+            client.portal.call(mocked.aclose)
+        assert response.status_code == provider_status
+        assert settings.api_key not in response.text
+        assert response.headers["cache-control"] == "no-store"
+        assert requests[:2] == [
+            ("POST", "/v1beta/interactions"),
+            ("POST", "/v1beta/interactions/test-interaction:webrtc"),
+        ]
+        if provider_status == 200:
+            assert response.json() == {"answer_sdp": offer}
+            assert len(requests) == 2
+        else:
+            assert requests[2:] == [("DELETE", "/v1beta/interactions/test-interaction")]
+
+
+def test_live_voice_keeps_offline_reports_available(client):
+    response = client.post("/api/live-voice", json={"offer_sdp": "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n"})
+    assert response.status_code == 503
+    assert client.post("/api/reports", data={"description": "A synthetic pothole."}).status_code == 201

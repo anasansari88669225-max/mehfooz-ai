@@ -39,7 +39,9 @@ class RequestGuard:
         limit = None
         bucket = ""
         report = method == "POST" and path.rstrip("/") == "/api/reports"
-        if report:
+        if method == "POST" and path.rstrip("/") == "/api/live-voice":
+            limit, bucket = 3, "live-voice"
+        elif report:
             limit, bucket = self.report_limit, "report"
         elif method == "GET" and path.startswith("/api/track/"):
             limit, bucket = 60, "track"

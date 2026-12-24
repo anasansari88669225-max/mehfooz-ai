@@ -653,3 +653,19 @@ input::placeholder, textarea::placeholder { color: #676767; }
   .wave.active i:nth-child(odd) { height: 15px; animation: none; }
   .wave.active.device i { animation: none; }
 }
+
+.live-voice { display: grid; gap: 8px; }
+.live-voice p { color: #ddd; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.live-voice button { display: inline-flex; gap: 6px; align-items: center; border: 1px solid #676767; border-radius: 8px; padding: 6px 8px; min-height: 34px; justify-self: start; font-size: 12px; }
+.live-voice button[aria-pressed=true] { background: white; color: #111; }
+.live-voice button:focus-visible { outline-color: white; }
+.live-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.live-wave { display: flex; gap: 4px; height: 30px; align-items: center; }
+.live-wave i { background: white; flex: 1; border-radius: 8px; transition: height .1s ease; }
+.live-wave[data-phase=thinking] { animation: live-pulse .7s ease infinite alternate; }
+@keyframes live-pulse { to { opacity: .45; } }
+.live-draft { display: grid; gap: 6px; border-top: 1px solid #676767; padding-top: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .live-wave[data-phase] { animation: none; }
+  .live-wave i { height: 4px !important; transition: none; }
+}
